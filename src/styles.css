@@ -346,3 +346,8 @@
 .day-summary-value small {font-size:11px;color:var(--muted-foreground);font-weight:400;}
 @media(max-width:760px){.calendar-section{padding:14px 12px;}.calendar-shell{grid-template-columns:minmax(0,1fr) 88px;gap:8px;}.completion-ring{width:76px;height:76px;}.completion-ring::before{inset:7px;}.completion-ring span{font-size:17px;}.calendar-completion p{font-size:9px;}.month-calendar .calendar-day,.month-calendar .calendar-empty{min-height:37px;}.calendar-controls strong{min-width:90px;}.calendar-legend{font-size:9px;}.chart-filters{max-width:100%;}.chart-filters button{height:27px;padding:0 8px;font-size:9px;}.yearly-chart-section .stats-section-heading{align-items:flex-start;flex-direction:column;}.day-history .history-columns>div{padding:10px;}}
 @media(max-width:480px){.calendar-shell{grid-template-columns:1fr;}.calendar-completion{flex-direction:row;padding:4px 0;}.completion-ring{width:58px;height:58px;}.completion-ring::before{inset:6px;}.completion-ring span{font-size:13px;}.calendar-completion p{max-width:none;}.calendar-section .calendar-controls{margin-left:auto;}.calendar-section .stats-section-heading{align-items:flex-start;flex-direction:column;}}
+
+.stats-summary {grid-template-columns:repeat(3,minmax(0,1fr));}
+.calendar-metric-filters {display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:0 0 14px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--secondary);}
+.calendar-metric-filters button {height:29px;padding:0 12px;border-radius:999px;font-size:11px;}
+@media(max-width:650px){.stats-summary{grid-template-columns:repeat(2,minmax(0,1fr));}.calendar-metric-filters button{height:27px;padding:0 9px;font-size:10px;}}
