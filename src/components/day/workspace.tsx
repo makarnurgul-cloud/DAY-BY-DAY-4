@@ -1,90 +1,1245 @@
-import { useState,type FormEvent,type ReactNode } from 'react';
-import { Link,useNavigate } from '@tanstack/react-router';
-import { useSuspenseQuery,useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { Sun,BookOpen,Leaf,Target,Heart,Users,ChartNoAxesCombined,LogOut,Plus,ArrowRight,Check,Trash2,Shield,Menu,X,Copy,Flower2,ChevronLeft,ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription } from '@/components/ui/dialog';
-import { supabase } from '@/integrations/supabase/client';
-import { dayQuery,overviewQuery } from '@/lib/day.queries';
-import { sections,localDate,kazakhDate,completionRate,type Section } from '@/lib/day';
-import botanical from '@/assets/botanicals.asset.json';
-const icons={sun:Sun,book:BookOpen,leaf:Leaf,target:Target,heart:Heart,users:Users,chart:ChartNoAxesCombined};
-const moods=['😔','😕','😐','🙂','😊'];const moodLabels=['Қиын күн','Көңілсіз','Бірқалыпты','Жақсы','Керемет'];
-export function Workspace({section,initialMetric}:{section:Section;initialMetric?:'habits'|'goals'|'diary'|'mood'}){
- const {data}=useSuspenseQuery(dayQuery);const qc=useQueryClient();const navigate=useNavigate();const[mobile,setMobile]=useState(false);const[modal,setModal]=useState(false);const[busy,setBusy]=useState(false);const[mood,setMood]=useState(4);const[note,setNote]=useState('');const[adminTab,setAdminTab]=useState('profiles');
- const today=localDate();
- const now=new Date();
- const [calendarMode,setCalendarMode]=useState<'week'|'month'|'year'>('month');
- const [calendarYear,setCalendarYear]=useState(now.getFullYear());
- const [calendarMonth,setCalendarMonth]=useState(now.getMonth());
- const [calendarMetric,setCalendarMetric]=useState<'habits'|'goals'|'diary'|'mood'>(initialMetric??'habits');
- const [selectedDay,setSelectedDay]=useState(today);
- const changeCalendarYear=(delta:number)=>{const next=calendarYear+delta;setCalendarYear(next);setSelectedDay(`${next}-${String(calendarMonth+1).padStart(2,'0')}-${String(Math.min(Number(selectedDay.slice(8,10)),new Date(next,calendarMonth+1,0).getDate())).padStart(2,'0')}`);};
- const changeCalendarMonth=(month:number)=>{setCalendarMonth(month);setSelectedDay(`${calendarYear}-${String(month+1).padStart(2,'0')}-${String(Math.min(Number(selectedDay.slice(8,10)),new Date(calendarYear,month+1,0).getDate())).padStart(2,'0')}`);};
- const selectedDate=new Date(`${selectedDay}T12:00:00`);
- const dateString=(date:Date)=>localDate(date);
- const monthCellsFor=(year:number,month:number)=>{const offset=(new Date(year,month,1).getDay()+6)%7;const days=new Date(year,month+1,0).getDate();return [...Array(offset).fill(null),...Array.from({length:days},(_,i)=>i+1)];};
- const selectedLogs=data.logs.filter(x=>x.log_date===selectedDay);
- const selectedHabits=data.habits.filter(h=>h.created_at.slice(0,10)<=selectedDay);
- const dayGoals=data.goals.filter(g=>g.goal_date===selectedDay);
- const goalProgressAt=(goalId:string,date:string)=>data.goalProgress.find(x=>x.goal_id===goalId&&x.log_date===date);
- const selectedGoalsDone=dayGoals.filter(g=>goalProgressAt(g.id,selectedDay)?.progress===100).length;
- const selectedDiary=data.diary.filter(x=>x.entry_date===selectedDay);
- const selectedMood=data.moods.find(x=>x.log_date===selectedDay);
- const periodStart=new Date(selectedDate);const periodEnd=new Date(selectedDate);
- if(calendarMode==='week'){const weekday=(periodStart.getDay()+6)%7;periodStart.setDate(periodStart.getDate()-weekday);periodEnd.setDate(periodStart.getDate()+6);}
- if(calendarMode==='month'){periodStart.setFullYear(calendarYear,calendarMonth,1);periodEnd.setFullYear(calendarYear,calendarMonth+1,0);}
- if(calendarMode==='year'){periodStart.setFullYear(calendarYear,0,1);periodEnd.setFullYear(calendarYear,11,31);}
- const rangeStart=dateString(periodStart);const rangeEnd=dateString(periodEnd);const inPeriod=(date:string)=>date>=rangeStart&&date<=rangeEnd;
- const periodMoods=data.moods.filter(x=>inPeriod(x.log_date));
- const periodMoodAverage=periodMoods.length?(periodMoods.reduce((sum,m)=>sum+m.mood,0)/periodMoods.length).toFixed(1):'—';
- const calendarMetricLabels={habits:'Әдеттер',goals:'Мақсаттар',diary:'Күнделік',mood:'Көңіл күй'};
- const calendarValue=(date:string)=>calendarMetric==='habits'?data.logs.filter(x=>x.log_date===date).length:calendarMetric==='goals'?data.goalProgress.filter(x=>x.log_date===date&&x.progress===100).length:calendarMetric==='diary'?data.diary.filter(x=>x.entry_date===date).length:data.moods.find(x=>x.log_date===date)?.mood??0;
- const calendarLevel=(date:string)=>calendarMetric==='mood'?(calendarValue(date)?Math.ceil((calendarValue(date) as number)*4/5):0):Math.min(calendarValue(date) as number,4);
- const calendarDescription=(date:string)=>calendarMetric==='mood'?`${date}: ${calendarValue(date)?`${calendarValue(date)}/5 көңіл күй`:'көңіл күй белгіленбеген'}`:`${date}: ${calendarValue(date)} ${calendarMetricLabels[calendarMetric].toLowerCase()}`;
- const selectedCalendarValue=calendarValue(selectedDay);
- const selectedRingValue=calendarMetric==='mood'?(periodMoodAverage==='—'?0:Number(periodMoodAverage)*20):Math.min(100,(selectedCalendarValue as number)*20);
- const shiftCalendar=(delta:number)=>{if(calendarMode==='week'){const d=new Date(`${selectedDay}T12:00:00`);d.setDate(d.getDate()+delta*7);setSelectedDay(dateString(d));setCalendarYear(d.getFullYear());setCalendarMonth(d.getMonth());return;}if(calendarMode==='year'){changeCalendarYear(delta);return;}const d=new Date(calendarYear,calendarMonth+delta,1);setCalendarYear(d.getFullYear());setCalendarMonth(d.getMonth());setSelectedDay(dateString(d));};
- const chooseDay=(date:string)=>{const d=new Date(`${date}T12:00:00`);setSelectedDay(date);setCalendarYear(d.getFullYear());setCalendarMonth(d.getMonth());};
- const todayLogs=data.logs.filter(x=>x.log_date===today);const currentMood=data.moods.find(x=>x.log_date===today);const todayGoals=data.goals.filter(g=>g.goal_date===today);const title=sections.find(x=>x.path===section)?.title??'Жалпы шолу';
- async function refresh(){await qc.invalidateQueries({queryKey:['day']});await qc.invalidateQueries({queryKey:['overview']});}
- async function mutate(work:()=>PromiseLike<{error:unknown}>){setBusy(true);try{const r=await work();if(r.error)throw r.error;await refresh();toast.success('Сақталды ♡');return true;}catch{toast.error('Сақтау мүмкін болмады. Қайта көріңіз.');return false;}finally{setBusy(false);}}
- async function signOut(){await qc.cancelQueries();qc.clear();await supabase.auth.signOut();await navigate({to:'/auth',replace:true});}
- async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const name=String(f.get('title')).trim();if(!name)return;let ok=false;
- if(section==='/diary'||section==='/dashboard')ok=await mutate(()=>supabase.from('diary_entries').insert({user_id:data.uid,title:name,content:String(f.get('content')??''),entry_date:today}));
- if(section==='/habits')ok=await mutate(()=>supabase.from('habits').insert({user_id:data.uid,title:name}));
- if(section==='/goals')ok=await mutate(async()=>{const created=await supabase.from('goals').insert({user_id:data.uid,title:name,goal_date:today}).select('id').single();if(created.error)return created;return supabase.from('goal_progress_logs').upsert({goal_id:created.data.id,user_id:data.uid,log_date:today,progress:0},{onConflict:'goal_id,log_date'});});
- if(section==='/shared')ok=await mutate(()=>supabase.from('shared_tasks').insert({user_id:data.uid,title:name}));
- if(ok)setModal(false);}
- async function saveGoalProgress(id:string,progress:number){return mutate(async()=>{const updated=await supabase.from('goals').update({progress}).eq('id',id);if(updated.error)return updated;return supabase.from('goal_progress_logs').upsert({goal_id:id,user_id:data.uid,log_date:today,progress},{onConflict:'goal_id,log_date'});});}
- async function toggleHabit(id:string){const log=todayLogs.find(x=>x.habit_id===id);await mutate(()=>log?supabase.from('habit_logs').delete().eq('id',log.id):supabase.from('habit_logs').insert({user_id:data.uid,habit_id:id,log_date:today}));}
- async function saveMood(){await mutate(()=>supabase.from('mood_logs').upsert({user_id:data.uid,mood,note,log_date:today},{onConflict:'user_id,log_date'}));}
- function habitList(){return data.habits.length?<div className="item-list">{data.habits.map(h=><div className="habit-row" key={h.id}><Button variant="outline" size="icon" disabled={busy} aria-label={`${h.title} ${todayLogs.some(l=>l.habit_id===h.id)?'белгісін алып тастау':'орындау'}`} className={todayLogs.some(l=>l.habit_id===h.id)?'check-done':''} onClick={()=>toggleHabit(h.id)}>{todayLogs.some(l=>l.habit_id===h.id)&&<Check/>}</Button><span>{h.title}</span>{section==='/habits'&&<Button variant="ghost" size="icon" disabled={busy} title="Жою" aria-label={`${h.title} жою`} onClick={()=>mutate(()=>supabase.from('habits').delete().eq('id',h.id))}><Trash2/></Button>}</div>)}</div>:<Empty text="Бір кішкентай әдеттен баста."/>;}
- function diaryList(){return data.diary.length?<div className="diary-grid">{data.diary.map(d=><article className="entry-card" key={d.id}><div className="entry-date">{kazakhDate(new Date(d.entry_date+'T12:00'),'date')}<Button variant="ghost" size="icon" title="Жою" aria-label={`${d.title} жою`} disabled={busy} onClick={()=>mutate(()=>supabase.from('diary_entries').delete().eq('id',d.id))}><Trash2/></Button></div><h3>{d.title}</h3><p>{d.content}</p></article>)}</div>:<Empty text="Бүгінгі ойларыңды қағазға түсір."/>;}
- return <div className="workspace"><aside className={`sidebar ${mobile?'sidebar-open':''}`}><Link to="/dashboard" className="wordmark">day by day <Heart size={19}/></Link><span className="sidebar-tagline">Өзіме уақыт</span><nav>{sections.map(s=>{const Icon=icons[s.icon];return <Button asChild key={s.path} variant="ghost" className={`nav-link ${section===s.path?'nav-active':''}`}><Link to={s.path} onClick={()=>setMobile(false)}><Icon/>{s.title}</Link></Button>;})}{data.admin&&<Button asChild variant="ghost" className={`nav-link ${section==='/admin'?'nav-active':''}`}><Link to="/admin"><Shield/>Жалпы шолу</Link></Button>}</nav><div className="sidebar-bottom"><Flower2/><p>Әр күн — өзіңді<br/>қайта табуға мүмкіндік.</p><div className="account"><span className="avatar">{(data.profile?.display_name||'М').slice(0,1)}</span><div><strong>{data.profile?.display_name||'Менің профилім'}</strong><small>Менің кеңістігім</small></div><Button variant="ghost" size="icon" title="Шығу" aria-label="Шығу" onClick={signOut}><LogOut/></Button></div></div></aside><div className="workspace-main"><header className="workspace-header"><div className="mobile-heading"><Button variant="ghost" size="icon" aria-label={mobile?'Мәзірді жабу':'Мәзірді ашу'} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</Button><span>{title}</span></div><span className="header-date">{kazakhDate()}</span><span className="header-motto">Өзіңе мейірімді бол <Heart size={14}/></span></header><main className="workspace-body">
- {section==='/dashboard'?<><section className="welcome-band"><img src={botanical.url} alt="Гүлдер"/><div><span className="eyebrow">БҮГІН — ЖАҢА МҮМКІНДІК</span><h1>Сәлем, {data.profile?.display_name||'досым'} <span>♡</span></h1><p>Асықпа. Өз ырғағыңмен гүлде.</p><Button onClick={()=>setModal(true)}>Ойымды жазу<BookOpen/></Button></div></section><div className="section-heading"><h2>Бүгін өзің үшін</h2><span>{today}</span></div><div className="metric-grid"><Metric icon={<Leaf/>} value={`${todayLogs.length} / ${data.habits.length}`} label="Орындалған әдет"/><Metric icon={<Target/>} value={String(todayGoals.filter(g=>g.progress===100).length)} label="Орындалған мақсат"/><Metric icon={<BookOpen/>} value={String(data.diary.filter(d=>d.entry_date===today).length)} label="Күнделік жазбасы"/><Metric icon={<Heart/>} value={currentMood?moods[currentMood.mood-1]??'—':'—'} label="Бүгінгі көңіл-күй"/></div><div className="dashboard-columns"><section><div className="section-heading"><h2>Менің әдеттерім</h2><Button variant="link" asChild><Link to="/habits">Барлығы<ArrowRight/></Link></Button></div>{habitList()}</section><section><div className="section-heading"><h2>Қалай сезініп тұрсың?</h2></div><MoodPicker mood={mood} setMood={setMood}/><Button variant="outline" className="mt-4" disabled={busy} onClick={saveMood}>Көңіл-күйді сақтау<Heart/></Button></section></div><div className="section-heading"><h2>Соңғы ойларым</h2><Button variant="link" asChild><Link to="/diary">Күнделікке өту<ArrowRight/></Link></Button></div>{diaryList()}</>:<><div className="page-heading"><div><span className="eyebrow">МЕНІҢ КЕҢІСТІГІМ</span><h1>{title}</h1><p>{section==='/diary'?'Айтылмаған ойларың да осында орын табады.':section==='/habits'?'Күн сайын кішкентай қадам.':section==='/goals'?'Армандарыңа өз ырғағыңмен жақында.':section==='/mood'?'Барлық сезімің маңызды.':section==='/shared'?'Бірге жасалған қадам — үлкен қолдау.':section==='/statistics'?'Өзіңнің жүріп өткен жолыңа қара.':'Барлық пайдаланушы деректері.'}</p></div>{section==='/shared'&&<Button onClick={()=>setModal(true)}><Plus/>Тапсырма қосу</Button>}{['/diary','/habits','/goals','/mood'].includes(section)&&<div className="page-actions">{['/diary','/habits','/goals'].includes(section)&&<Button onClick={()=>setModal(true)}><Plus/>{section==='/diary'?'Жаңа жазба':section==='/habits'?'Әдет қосу':'Мақсат қосу'}</Button>}<Button variant="outline" asChild><Link to="/statistics" search={{metric:section==='/diary'?'diary':section==='/habits'?'habits':section==='/goals'?'goals':'mood'}}>Статистика<ArrowRight/></Link></Button></div>}</div>
- {section==='/diary'&&diaryList()}{section==='/habits'&&<><div className="progress-summary"><strong>{completionRate(todayLogs.length,data.habits.length)}%</strong><span>Бүгінгі әдеттерің орындалды</span><progress value={todayLogs.length} max={Math.max(data.habits.length,1)}/></div>{habitList()}</>}
- {section==='/goals'&&(todayGoals.length?<div className="diary-grid">{todayGoals.map(g=><article className="entry-card" key={g.id}><div className="entry-date"><Target/><Button variant="ghost" size="icon" aria-label={`${g.title} жою`} disabled={busy} onClick={()=>mutate(()=>supabase.from('goals').delete().eq('id',g.id))}><Trash2/></Button></div><h3>{g.title}</h3><label className="goal-label">Прогресс <strong>{g.progress}%</strong><input aria-label={`${g.title} прогресс`} type="range" min={0} max={100} step={10} value={g.progress} disabled={busy} onChange={e=>{void saveGoalProgress(g.id,Number(e.target.value));}}/></label>{g.progress===100&&<span className="form-success">Орындалды ♡</span>}</article>)}</div>:<Empty text="Алғашқы мақсатыңды қос."/>)}
- {section==='/mood'&&<><section className="mood-section"><h2>Бүгін көңіл-күйің қалай?</h2><MoodPicker mood={mood} setMood={setMood}/><label>Өзіңе бір ауыз сөз<textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Бүгін мен..." maxLength={5000}/></label><Button disabled={busy} onClick={saveMood}>Сақтау<Heart/></Button>{currentMood&&<p className="form-success">Бүгінгі көңіл-күй сақталған: {moodLabels[currentMood.mood-1]}</p>}</section><h2 className="history-heading">Сезімдер күнтізбесі</h2><div className="item-list">{data.moods.slice().reverse().map(m=><div className="mood-history" key={m.id}><span className="mood-emoji">{moods[m.mood-1]}</span><div><strong>{moodLabels[m.mood-1]}</strong><p>{m.note}</p></div><small>{m.log_date}</small></div>)}</div></>}
- {section==='/shared'&&<><form className="invite-form" onSubmit={async e=>{e.preventDefault();const input=e.currentTarget;const code=String(new FormData(input).get('code')).trim();const ok=await mutate(()=>supabase.rpc('join_shared_task',{_code:code}));if(ok)input.reset();}}><label htmlFor="invite">Досыңның шақыру коды</label><div><input id="invite" name="code" required placeholder="Шақыру кодын енгіз"/><Button variant="outline" disabled={busy}>Қосылу<Users/></Button></div></form>{data.tasks.length?<div className="diary-grid">{data.tasks.map(t=>{const mine=t.user_id===data.uid;const member=data.members.find(m=>m.task_id===t.id&&m.user_id===data.uid);const members=data.members.filter(m=>m.task_id===t.id);return <article className="entry-card" key={t.id}><div className="entry-date"><Users/><span>{members.length+1} қатысушы</span></div><h3>{t.title}</h3><p>{members.filter(m=>m.completed).length+(t.completed?1:0)} қатысушы орындады</p><Button variant={((mine?t.completed:member?.completed))?'secondary':'outline'} disabled={busy} onClick={()=>mutate(()=>mine?supabase.from('shared_tasks').update({completed:!t.completed}).eq('id',t.id):supabase.from('shared_task_members').update({completed:!member?.completed}).eq('task_id',t.id).eq('user_id',data.uid))}><Check/>{(mine?t.completed:member?.completed)?'Мен орындадым':'Орындадым деп белгілеу'}</Button>{mine&&<div className="task-actions"><Button variant="ghost" onClick={async()=>{try{await navigator.clipboard.writeText(t.invite_code);toast.success('Шақыру коды көшірілді');}catch{toast.error('Кодты көшіру мүмкін болмады');}}}><Copy/>Шақыру кодын көшіру</Button><Button variant="ghost" size="icon" aria-label={`${t.title} жою`} disabled={busy} onClick={()=>mutate(()=>supabase.from('shared_tasks').delete().eq('id',t.id))}><Trash2/></Button></div>}</article>;})}</div>:<Empty text="Бірге орындайтын тапсырма қос немесе шақыру кодын енгіз."/>}</>}
- {section==='/statistics'&&<div className="statistics-page">
-  <section className="statistics-section calendar-section">
-   <div className="stats-section-heading"><div><h2>Күнтізбе</h2><p>{calendarMode==='week'?'Таңдалған аптаның күндері':calendarMode==='month'?'Таңдалған айдың күндері':'Жылды шолу'}</p></div><div className="calendar-controls"><Button variant="outline" size="icon" aria-label="Алдыңғы кезең" onClick={()=>shiftCalendar(-1)}><ChevronLeft/></Button><strong>{calendarMode==='year'?calendarYear:calendarMode==='month'?`${['Қаңтар','Ақпан','Наурыз','Сәуір','Мамыр','Маусым','Шілде','Тамыз','Қыркүйек','Қазан','Қараша','Желтоқсан'][calendarMonth]} ${calendarYear}`:`${kazakhDate(new Date(`${rangeStart}T12:00:00`),'short')} – ${kazakhDate(new Date(`${rangeEnd}T12:00:00`),'short')}`}</strong><Button variant="outline" size="icon" aria-label="Келесі кезең" onClick={()=>shiftCalendar(1)}><ChevronRight/></Button></div></div>
-   <div className="calendar-shell"><div className="calendar-main"><div className="calendar-filters" role="tablist" aria-label="Күнтізбе кезеңі">{([['week','Апта'],['month','Ай'],['year','Жыл']] as const).map(([mode,label])=><Button key={mode} type="button" role="tab" aria-selected={calendarMode===mode} variant={calendarMode===mode?'secondary':'ghost'} onClick={()=>{setCalendarMode(mode);if(mode==='year')setCalendarYear(new Date(`${selectedDay}T12:00:00`).getFullYear());if(mode==='month'||mode==='week'){const d=new Date(`${selectedDay}T12:00:00`);setCalendarYear(d.getFullYear());setCalendarMonth(d.getMonth());}}}>{label}</Button>)}</div><div className="calendar-metric-filters" role="tablist" aria-label="Күнтізбе деректерінің сүзгісі">{Object.entries(calendarMetricLabels).map(([key,label])=><Button key={key} type="button" role="tab" aria-selected={calendarMetric===key} variant={calendarMetric===key?'secondary':'ghost'} onClick={()=>setCalendarMetric(key as typeof calendarMetric)}>{label}</Button>)}</div>
-   {calendarMode==='week'&&<div className="week-strip">{Array.from({length:7},(_,i)=>{const d=new Date(`${rangeStart}T12:00:00`);d.setDate(d.getDate()+i);const date=dateString(d);const count=calendarValue(date);return <button type="button" title={calendarDescription(date)} className={`week-chip heat-${calendarLevel(date)} ${selectedDay===date?'week-chip-selected':''}`} aria-pressed={selectedDay===date} key={date} onClick={()=>chooseDay(date)}><span>{kazakhDate(d,'short')}</span><strong>{d.getDate()}</strong><small>{calendarMetric==='mood'?(count?`${count}/5 көңіл күй`:'—'):`${count} ${calendarMetricLabels[calendarMetric].toLowerCase()}`}</small></button>;})}</div>}
-   {calendarMode==='month'&&<div className="annual-calendar month-calendar" role="grid" aria-label={`${calendarYear} жылғы ай күнтізбесі`}><div className="calendar-weekday">Дс</div><div className="calendar-weekday">Сс</div><div className="calendar-weekday">Ср</div><div className="calendar-weekday">Бс</div><div className="calendar-weekday">Жм</div><div className="calendar-weekday">Сб</div><div className="calendar-weekday">Жс</div>{monthCellsFor(calendarYear,calendarMonth).map((day,index)=>{if(day===null)return <span className="calendar-empty" key={`empty-${index}`}/>;const date=`${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;const count=calendarValue(date);return <button type="button" role="gridcell" aria-selected={selectedDay===date} aria-label={calendarDescription(date)} title={calendarDescription(date)} className={`calendar-day heat-${calendarLevel(date)} ${selectedDay===date?'calendar-day-selected':''}`} key={date} onClick={()=>chooseDay(date)}>{day}</button>;})}</div>}
-   {calendarMode==='year'&&<div className="year-calendar">{Array.from({length:12},(_,month)=><section className="mini-month" key={month}><h3>{['Қаңтар','Ақпан','Наурыз','Сәуір','Мамыр','Маусым','Шілде','Тамыз','Қыркүйек','Қазан','Қараша','Желтоқсан'][month]}</h3><div className="mini-month-grid">{['Дс','Сс','Ср','Бс','Жм','Сб','Жс'].map(day=><span className="mini-weekday" key={day}>{day}</span>)}{monthCellsFor(calendarYear,month).map((day,index)=>{if(day===null)return <span className="mini-empty" key={`empty-${index}`}/>;const date=`${calendarYear}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;const count=calendarValue(date);return <button type="button" title={calendarDescription(date)} aria-label={calendarDescription(date)} aria-pressed={selectedDay===date} className={`mini-day heat-${calendarLevel(date)} ${selectedDay===date?'calendar-day-selected':''}`} key={date} onClick={()=>chooseDay(date)}>{day}</button>;})}</div></section>)}</div>}
-   </div><aside className="calendar-completion"><div className="completion-ring" style={{background:`conic-gradient(var(--primary) ${selectedRingValue}%,var(--secondary) ${selectedRingValue}%)`}}><span>{calendarMetric==='mood'?(periodMoodAverage==='—'?'—':`${periodMoodAverage}/5`):selectedCalendarValue}</span></div><p>{calendarMetric==='mood'?'Орташа көңіл күй':`${kazakhDate(selectedDate,'short')} · ${calendarMetricLabels[calendarMetric].toLowerCase()}`}</p></aside></div>
-   <div className="calendar-legend"><span>Аз</span>{[0,1,2,3,4].map(level=><i className={`heat-${level}`} key={level}/>)}<span>{calendarMetric==='mood'?'Көңіл күй деңгейі':`${calendarMetricLabels[calendarMetric]} саны`}</span></div>
-  </section>
-  <details className="day-history"><summary><span>{kazakhDate(selectedDate,'date')} — таңдалған күн</span><small>Күннің толық статистикасын ашу</small></summary><div className="history-columns"><div><h3>Әдеттер <small>{selectedLogs.length} / {selectedHabits.length} орындалды</small></h3>{selectedHabits.length?<div className="item-list">{selectedHabits.map(h=>{const done=selectedLogs.some(log=>log.habit_id===h.id);return <div className="habit-row" key={h.id}><span>{h.title}</span><strong className={done?'form-success':''}>{done?'Орындалды':'Орындалмады'}</strong></div>;})}</div>:<Empty text="Бұл күні әдеттер әлі қосылмаған."/>}</div><div><h3>Мақсаттар <small>{selectedGoalsDone} орындалды</small></h3>{dayGoals.length?<div className="item-list">{dayGoals.map(g=>{const snapshot=goalProgressAt(g.id,selectedDay);return <div className="goal-history-row" key={g.id}><span>{g.title}</span>{snapshot?<strong>{snapshot.progress===100?'Орындалды':`${snapshot.progress}%`}</strong>:<small>Прогресс белгіленбеген</small>}</div>;})}</div>:<Empty text="Бұл күні мақсаттар жоқ."/>}</div><div><h3>Күнделік</h3><div className="day-summary-value">{selectedDiary.length?'Бар':'Жоқ'}{selectedDiary.length>1&&<small> · {selectedDiary.length} жазба</small>}</div></div><div><h3>Көңіл күй</h3>{selectedMood?<div className="goal-history-row"><strong>{moodLabels[selectedMood.mood-1]}</strong><span>{selectedMood.note||'Ескертпе жоқ.'}</span></div>:<Empty text="Белгі қойылмаған."/>}</div></div></details>
- </div>}
- {section==='/admin'&&(data.admin?<AdminPanel tab={adminTab} setTab={setAdminTab}/>:<Empty text="Бұл бет тек әкімшіге арналған."/>)}
- </>}
- <footer className="workspace-footer">day by day ♡ <span>Кішкентай қадамдарың да маңызды.</span></footer></main></div><Dialog open={modal} onOpenChange={setModal}><DialogContent><DialogHeader><DialogTitle>{section==='/habits'?'Жаңа әдет':section==='/goals'?'Жаңа мақсат':section==='/shared'?'Ортақ тапсырма':'Жаңа күнделік жазбасы'}</DialogTitle><DialogDescription>Өзің үшін тағы бір қадам.</DialogDescription></DialogHeader><form onSubmit={create} className="auth-form"><label>Атауы<input name="title" placeholder="Ойыңды осында жаз..." required maxLength={200}/></label>{(section==='/diary'||section==='/dashboard')&&<label>Ойларым<textarea name="content" placeholder="Бүгін мен..." required maxLength={20000}/></label>}<Button disabled={busy}>Сақтау<Check/></Button></form></DialogContent></Dialog></div>;
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Sun,
+  BookOpen,
+  Leaf,
+  Target,
+  Heart,
+  Users,
+  ChartNoAxesCombined,
+  LogOut,
+  Plus,
+  ArrowRight,
+  Check,
+  Trash2,
+  Shield,
+  Menu,
+  X,
+  Copy,
+  Flower2,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { dayQuery, overviewQuery } from "@/lib/day.queries";
+import { sections, localDate, kazakhDate, completionRate, type Section } from "@/lib/day";
+import botanical from "@/assets/botanicals.asset.json";
+const icons = {
+  sun: Sun,
+  book: BookOpen,
+  leaf: Leaf,
+  target: Target,
+  heart: Heart,
+  users: Users,
+  chart: ChartNoAxesCombined,
+};
+const moods = ["😔", "😕", "😐", "🙂", "😊"];
+const moodLabels = ["Қиын күн", "Көңілсіз", "Бірқалыпты", "Жақсы", "Керемет"];
+export function Workspace({
+  section,
+  initialMetric,
+}: {
+  section: Section;
+  initialMetric?: "habits" | "goals" | "diary" | "mood";
+}) {
+  const { data } = useSuspenseQuery(dayQuery);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [mobile, setMobile] = useState(false);
+  const [modal, setModal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [mood, setMood] = useState(4);
+  const [note, setNote] = useState("");
+  const [adminTab, setAdminTab] = useState("profiles");
+  const today = localDate();
+  const now = new Date();
+  const [calendarMode, setCalendarMode] = useState<"week" | "month" | "year">("month");
+  const [calendarYear, setCalendarYear] = useState(now.getFullYear());
+  const [calendarMonth, setCalendarMonth] = useState(now.getMonth());
+  const [calendarMetric, setCalendarMetric] = useState<"habits" | "goals" | "diary" | "mood">(
+    initialMetric ?? "habits",
+  );
+  const [selectedDay, setSelectedDay] = useState(today);
+  const changeCalendarYear = (delta: number) => {
+    const next = calendarYear + delta;
+    setCalendarYear(next);
+    setSelectedDay(
+      `${next}-${String(calendarMonth + 1).padStart(2, "0")}-${String(Math.min(Number(selectedDay.slice(8, 10)), new Date(next, calendarMonth + 1, 0).getDate())).padStart(2, "0")}`,
+    );
+  };
+  const changeCalendarMonth = (month: number) => {
+    setCalendarMonth(month);
+    setSelectedDay(
+      `${calendarYear}-${String(month + 1).padStart(2, "0")}-${String(Math.min(Number(selectedDay.slice(8, 10)), new Date(calendarYear, month + 1, 0).getDate())).padStart(2, "0")}`,
+    );
+  };
+  const selectedDate = new Date(`${selectedDay}T12:00:00`);
+  const dateString = (date: Date) => localDate(date);
+  const monthCellsFor = (year: number, month: number) => {
+    const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+    const days = new Date(year, month + 1, 0).getDate();
+    return [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  };
+  const selectedLogs = data.logs.filter((x) => x.log_date === selectedDay);
+  const selectedHabits = data.habits.filter((h) => h.created_at.slice(0, 10) <= selectedDay);
+  const dayGoals = data.goals.filter((g) => g.goal_date === selectedDay);
+  const goalProgressAt = (goalId: string, date: string) =>
+    data.goalProgress.find((x) => x.goal_id === goalId && x.log_date === date);
+  const selectedGoalsDone = dayGoals.filter(
+    (g) => goalProgressAt(g.id, selectedDay)?.progress === 100,
+  ).length;
+  const selectedDiary = data.diary.filter((x) => x.entry_date === selectedDay);
+  const selectedMood = data.moods.find((x) => x.log_date === selectedDay);
+  const periodStart = new Date(selectedDate);
+  const periodEnd = new Date(selectedDate);
+  if (calendarMode === "week") {
+    const weekday = (periodStart.getDay() + 6) % 7;
+    periodStart.setDate(periodStart.getDate() - weekday);
+    periodEnd.setDate(periodStart.getDate() + 6);
+  }
+  if (calendarMode === "month") {
+    periodStart.setFullYear(calendarYear, calendarMonth, 1);
+    periodEnd.setFullYear(calendarYear, calendarMonth + 1, 0);
+  }
+  if (calendarMode === "year") {
+    periodStart.setFullYear(calendarYear, 0, 1);
+    periodEnd.setFullYear(calendarYear, 11, 31);
+  }
+  const rangeStart = dateString(periodStart);
+  const rangeEnd = dateString(periodEnd);
+  const inPeriod = (date: string) => date >= rangeStart && date <= rangeEnd;
+  const periodMoods = data.moods.filter((x) => inPeriod(x.log_date));
+  const periodMoodAverage = periodMoods.length
+    ? (periodMoods.reduce((sum, m) => sum + m.mood, 0) / periodMoods.length).toFixed(1)
+    : "—";
+  const calendarMetricLabels = {
+    habits: "Әдеттер",
+    goals: "Мақсаттар",
+    diary: "Күнделік",
+    mood: "Көңіл күй",
+  };
+  const calendarValue = (date: string) =>
+    calendarMetric === "habits"
+      ? data.logs.filter((x) => x.log_date === date).length
+      : calendarMetric === "goals"
+        ? data.goalProgress.filter((x) => x.log_date === date && x.progress === 100).length
+        : calendarMetric === "diary"
+          ? data.diary.filter((x) => x.entry_date === date).length
+          : (data.moods.find((x) => x.log_date === date)?.mood ?? 0);
+  const calendarLevel = (date: string) =>
+    calendarMetric === "mood"
+      ? calendarValue(date)
+        ? Math.ceil(((calendarValue(date) as number) * 4) / 5)
+        : 0
+      : Math.min(calendarValue(date) as number, 4);
+  const calendarDescription = (date: string) =>
+    calendarMetric === "mood"
+      ? `${date}: ${calendarValue(date) ? `${calendarValue(date)}/5 көңіл күй` : "көңіл күй белгіленбеген"}`
+      : `${date}: ${calendarValue(date)} ${calendarMetricLabels[calendarMetric].toLowerCase()}`;
+  const selectedCalendarValue = calendarValue(selectedDay);
+  const selectedRingValue =
+    calendarMetric === "mood"
+      ? periodMoodAverage === "—"
+        ? 0
+        : Number(periodMoodAverage) * 20
+      : Math.min(100, (selectedCalendarValue as number) * 20);
+  const shiftCalendar = (delta: number) => {
+    if (calendarMode === "week") {
+      const d = new Date(`${selectedDay}T12:00:00`);
+      d.setDate(d.getDate() + delta * 7);
+      setSelectedDay(dateString(d));
+      setCalendarYear(d.getFullYear());
+      setCalendarMonth(d.getMonth());
+      return;
+    }
+    if (calendarMode === "year") {
+      changeCalendarYear(delta);
+      return;
+    }
+    const d = new Date(calendarYear, calendarMonth + delta, 1);
+    setCalendarYear(d.getFullYear());
+    setCalendarMonth(d.getMonth());
+    setSelectedDay(dateString(d));
+  };
+  const chooseDay = (date: string) => {
+    const d = new Date(`${date}T12:00:00`);
+    setSelectedDay(date);
+    setCalendarYear(d.getFullYear());
+    setCalendarMonth(d.getMonth());
+  };
+  const todayLogs = data.logs.filter((x) => x.log_date === today);
+  const currentMood = data.moods.find((x) => x.log_date === today);
+  const todayGoals = data.goals.filter((g) => g.goal_date === today);
+  const title = sections.find((x) => x.path === section)?.title ?? "Жалпы шолу";
+  async function refresh() {
+    await qc.invalidateQueries({ queryKey: ["day"] });
+    await qc.invalidateQueries({ queryKey: ["overview"] });
+  }
+  async function mutate(work: () => PromiseLike<{ error: unknown }>) {
+    setBusy(true);
+    try {
+      const r = await work();
+      if (r.error) throw r.error;
+      await refresh();
+      toast.success("Сақталды ♡");
+      return true;
+    } catch {
+      toast.error("Сақтау мүмкін болмады. Қайта көріңіз.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: "/auth", replace: true });
+  }
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("title")).trim();
+    if (!name) return;
+    let ok = false;
+    if (section === "/diary" || section === "/dashboard")
+      ok = await mutate(() =>
+        supabase.from("diary_entries").insert({
+          user_id: data.uid,
+          title: name,
+          content: String(f.get("content") ?? ""),
+          entry_date: today,
+        }),
+      );
+    if (section === "/habits")
+      ok = await mutate(() => supabase.from("habits").insert({ user_id: data.uid, title: name }));
+    if (section === "/goals")
+      ok = await mutate(async () => {
+        const created = await supabase
+          .from("goals")
+          .insert({ user_id: data.uid, title: name, goal_date: today })
+          .select("id")
+          .single();
+        if (created.error) return created;
+        return supabase
+          .from("goal_progress_logs")
+          .upsert(
+            { goal_id: created.data.id, user_id: data.uid, log_date: today, progress: 0 },
+            { onConflict: "goal_id,log_date" },
+          );
+      });
+    if (section === "/shared")
+      ok = await mutate(() =>
+        supabase.from("shared_tasks").insert({ user_id: data.uid, title: name }),
+      );
+    if (ok) setModal(false);
+  }
+  async function saveGoalProgress(id: string, progress: number) {
+    return mutate(async () => {
+      const updated = await supabase.from("goals").update({ progress }).eq("id", id);
+      if (updated.error) return updated;
+      return supabase
+        .from("goal_progress_logs")
+        .upsert(
+          { goal_id: id, user_id: data.uid, log_date: today, progress },
+          { onConflict: "goal_id,log_date" },
+        );
+    });
+  }
+  async function toggleHabit(id: string) {
+    const log = todayLogs.find((x) => x.habit_id === id);
+    await mutate(() =>
+      log
+        ? supabase.from("habit_logs").delete().eq("id", log.id)
+        : supabase.from("habit_logs").insert({ user_id: data.uid, habit_id: id, log_date: today }),
+    );
+  }
+  async function saveMood() {
+    await mutate(() =>
+      supabase
+        .from("mood_logs")
+        .upsert(
+          { user_id: data.uid, mood, note, log_date: today },
+          { onConflict: "user_id,log_date" },
+        ),
+    );
+  }
+  function habitList() {
+    return data.habits.length ? (
+      <div className="item-list">
+        {data.habits.map((h) => (
+          <div className="habit-row" key={h.id}>
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={busy}
+              aria-label={`${h.title} ${todayLogs.some((l) => l.habit_id === h.id) ? "белгісін алып тастау" : "орындау"}`}
+              className={todayLogs.some((l) => l.habit_id === h.id) ? "check-done" : ""}
+              onClick={() => toggleHabit(h.id)}
+            >
+              {todayLogs.some((l) => l.habit_id === h.id) && <Check />}
+            </Button>
+            <span>{h.title}</span>
+            {section === "/habits" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={busy}
+                title="Жою"
+                aria-label={`${h.title} жою`}
+                onClick={() => mutate(() => supabase.from("habits").delete().eq("id", h.id))}
+              >
+                <Trash2 />
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <Empty text="Бір кішкентай әдеттен баста." />
+    );
+  }
+  function diaryList() {
+    return data.diary.length ? (
+      <div className="diary-grid">
+        {data.diary.map((d) => (
+          <article className="entry-card" key={d.id}>
+            <div className="entry-date">
+              {kazakhDate(new Date(d.entry_date + "T12:00"), "date")}
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Жою"
+                aria-label={`${d.title} жою`}
+                disabled={busy}
+                onClick={() => mutate(() => supabase.from("diary_entries").delete().eq("id", d.id))}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+            <h3>{d.title}</h3>
+            <p>{d.content}</p>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <Empty text="Бүгінгі ойларыңды қағазға түсір." />
+    );
+  }
+  return (
+    <div className="workspace">
+      <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
+        <Link to="/dashboard" className="wordmark">
+          day by day <Heart size={19} />
+        </Link>
+        <span className="sidebar-tagline">Өзіме уақыт</span>
+        <nav>
+          {sections.map((s) => {
+            const Icon = icons[s.icon];
+            return (
+              <Button
+                asChild
+                key={s.path}
+                variant="ghost"
+                className={`nav-link ${section === s.path ? "nav-active" : ""}`}
+              >
+                <Link to={s.path} onClick={() => setMobile(false)}>
+                  <Icon />
+                  {s.title}
+                </Link>
+              </Button>
+            );
+          })}
+          {data.admin && (
+            <Button
+              asChild
+              variant="ghost"
+              className={`nav-link ${section === "/admin" ? "nav-active" : ""}`}
+            >
+              <Link to="/admin">
+                <Shield />
+                Жалпы шолу
+              </Link>
+            </Button>
+          )}
+        </nav>
+        <div className="sidebar-bottom">
+          <Flower2 />
+          <p>
+            Әр күн — өзіңді
+            <br />
+            қайта табуға мүмкіндік.
+          </p>
+          <div className="account">
+            <span className="avatar">{(data.profile?.display_name || "М").slice(0, 1)}</span>
+            <div>
+              <strong>{data.profile?.display_name || "Менің профилім"}</strong>
+              <small>Менің кеңістігім</small>
+            </div>
+            <Button variant="ghost" size="icon" title="Шығу" aria-label="Шығу" onClick={signOut}>
+              <LogOut />
+            </Button>
+          </div>
+        </div>
+      </aside>
+      <div className="workspace-main">
+        <header className="workspace-header">
+          <div className="mobile-heading">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={mobile ? "Мәзірді жабу" : "Мәзірді ашу"}
+              onClick={() => setMobile(!mobile)}
+            >
+              {mobile ? <X /> : <Menu />}
+            </Button>
+            <span>{title}</span>
+          </div>
+          <span className="header-date">{kazakhDate()}</span>
+          <span className="header-motto">
+            Өзіңе мейірімді бол <Heart size={14} />
+          </span>
+        </header>
+        <main className="workspace-body">
+          {section === "/dashboard" ? (
+            <>
+              <section className="welcome-band">
+                <img src={botanical.url} alt="Гүлдер" />
+                <div>
+                  <span className="eyebrow">БҮГІН — ЖАҢА МҮМКІНДІК</span>
+                  <h1>
+                    Сәлем, {data.profile?.display_name || "досым"} <span>♡</span>
+                  </h1>
+                  <p>Асықпа. Өз ырғағыңмен гүлде.</p>
+                  <Button onClick={() => setModal(true)}>
+                    Ойымды жазу
+                    <BookOpen />
+                  </Button>
+                </div>
+              </section>
+              <div className="section-heading">
+                <h2>Бүгін өзің үшін</h2>
+                <span>{today}</span>
+              </div>
+              <div className="metric-grid">
+                <Metric
+                  icon={<Leaf />}
+                  value={`${todayLogs.length} / ${data.habits.length}`}
+                  label="Орындалған әдет"
+                />
+                <Metric
+                  icon={<Target />}
+                  value={String(todayGoals.filter((g) => g.progress === 100).length)}
+                  label="Орындалған мақсат"
+                />
+                <Metric
+                  icon={<BookOpen />}
+                  value={String(data.diary.filter((d) => d.entry_date === today).length)}
+                  label="Күнделік жазбасы"
+                />
+                <Metric
+                  icon={<Heart />}
+                  value={currentMood ? (moods[currentMood.mood - 1] ?? "—") : "—"}
+                  label="Бүгінгі көңіл-күй"
+                />
+              </div>
+              <div className="dashboard-columns">
+                <section>
+                  <div className="section-heading">
+                    <h2>Менің әдеттерім</h2>
+                    <Button variant="link" asChild>
+                      <Link to="/habits">
+                        Барлығы
+                        <ArrowRight />
+                      </Link>
+                    </Button>
+                  </div>
+                  {habitList()}
+                </section>
+                <section>
+                  <div className="section-heading">
+                    <h2>Қалай сезініп тұрсың?</h2>
+                  </div>
+                  <MoodPicker mood={mood} setMood={setMood} />
+                  <Button variant="outline" className="mt-4" disabled={busy} onClick={saveMood}>
+                    Көңіл-күйді сақтау
+                    <Heart />
+                  </Button>
+                </section>
+              </div>
+              <div className="section-heading">
+                <h2>Соңғы ойларым</h2>
+                <Button variant="link" asChild>
+                  <Link to="/diary">
+                    Күнделікке өту
+                    <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+              {diaryList()}
+            </>
+          ) : (
+            <>
+              <div className="page-heading">
+                <div>
+                  <span className="eyebrow">МЕНІҢ КЕҢІСТІГІМ</span>
+                  <h1>{title}</h1>
+                  <p>
+                    {section === "/diary"
+                      ? "Айтылмаған ойларың да осында орын табады."
+                      : section === "/habits"
+                        ? "Күн сайын кішкентай қадам."
+                        : section === "/goals"
+                          ? "Армандарыңа өз ырғағыңмен жақында."
+                          : section === "/mood"
+                            ? "Барлық сезімің маңызды."
+                            : section === "/shared"
+                              ? "Бірге жасалған қадам — үлкен қолдау."
+                              : section === "/statistics"
+                                ? "Өзіңнің жүріп өткен жолыңа қара."
+                                : "Барлық пайдаланушы деректері."}
+                  </p>
+                </div>
+                {section === "/shared" && (
+                  <Button onClick={() => setModal(true)}>
+                    <Plus />
+                    Тапсырма қосу
+                  </Button>
+                )}
+                {["/diary", "/habits", "/goals", "/mood"].includes(section) && (
+                  <div className="page-actions">
+                    {["/diary", "/habits", "/goals"].includes(section) && (
+                      <Button onClick={() => setModal(true)}>
+                        <Plus />
+                        {section === "/diary"
+                          ? "Жаңа жазба"
+                          : section === "/habits"
+                            ? "Әдет қосу"
+                            : "Мақсат қосу"}
+                      </Button>
+                    )}
+                    <Button variant="outline" asChild>
+                      <Link
+                        to="/statistics"
+                        search={{
+                          metric:
+                            section === "/diary"
+                              ? "diary"
+                              : section === "/habits"
+                                ? "habits"
+                                : section === "/goals"
+                                  ? "goals"
+                                  : "mood",
+                        }}
+                      >
+                        Статистика
+                        <ArrowRight />
+                      </Link>
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {section === "/diary" && diaryList()}
+              {section === "/habits" && (
+                <>
+                  <div className="progress-summary">
+                    <strong>{completionRate(todayLogs.length, data.habits.length)}%</strong>
+                    <span>Бүгінгі әдеттерің орындалды</span>
+                    <progress value={todayLogs.length} max={Math.max(data.habits.length, 1)} />
+                  </div>
+                  {habitList()}
+                </>
+              )}
+              {section === "/goals" &&
+                (todayGoals.length ? (
+                  <div className="diary-grid">
+                    {todayGoals.map((g) => (
+                      <article className="entry-card" key={g.id}>
+                        <div className="entry-date">
+                          <Target />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${g.title} жою`}
+                            disabled={busy}
+                            onClick={() =>
+                              mutate(() => supabase.from("goals").delete().eq("id", g.id))
+                            }
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                        <h3>{g.title}</h3>
+                        <label className="goal-label">
+                          Прогресс <strong>{g.progress}%</strong>
+                          <input
+                            aria-label={`${g.title} прогресс`}
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={10}
+                            value={g.progress}
+                            disabled={busy}
+                            onChange={(e) => {
+                              void saveGoalProgress(g.id, Number(e.target.value));
+                            }}
+                          />
+                        </label>
+                        {g.progress === 100 && <span className="form-success">Орындалды ♡</span>}
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <Empty text="Алғашқы мақсатыңды қос." />
+                ))}
+              {section === "/mood" && (
+                <>
+                  <section className="mood-section">
+                    <h2>Бүгін көңіл-күйің қалай?</h2>
+                    <MoodPicker mood={mood} setMood={setMood} />
+                    <label>
+                      Өзіңе бір ауыз сөз
+                      <textarea
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="Бүгін мен..."
+                        maxLength={5000}
+                      />
+                    </label>
+                    <Button disabled={busy} onClick={saveMood}>
+                      Сақтау
+                      <Heart />
+                    </Button>
+                    {currentMood && (
+                      <p className="form-success">
+                        Бүгінгі көңіл-күй сақталған: {moodLabels[currentMood.mood - 1]}
+                      </p>
+                    )}
+                  </section>
+                  <h2 className="history-heading">Сезімдер күнтізбесі</h2>
+                  <div className="item-list">
+                    {data.moods
+                      .slice()
+                      .reverse()
+                      .map((m) => (
+                        <div className="mood-history" key={m.id}>
+                          <span className="mood-emoji">{moods[m.mood - 1]}</span>
+                          <div>
+                            <strong>{moodLabels[m.mood - 1]}</strong>
+                            <p>{m.note}</p>
+                          </div>
+                          <small>{m.log_date}</small>
+                        </div>
+                      ))}
+                  </div>
+                </>
+              )}
+              {section === "/shared" && (
+                <>
+                  <form
+                    className="invite-form"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const input = e.currentTarget;
+                      const code = String(new FormData(input).get("code")).trim();
+                      const ok = await mutate(() =>
+                        supabase.rpc("join_shared_task", { _code: code }),
+                      );
+                      if (ok) input.reset();
+                    }}
+                  >
+                    <label htmlFor="invite">Досыңның шақыру коды</label>
+                    <div>
+                      <input id="invite" name="code" required placeholder="Шақыру кодын енгіз" />
+                      <Button variant="outline" disabled={busy}>
+                        Қосылу
+                        <Users />
+                      </Button>
+                    </div>
+                  </form>
+                  {data.tasks.length ? (
+                    <div className="diary-grid">
+                      {data.tasks.map((t) => {
+                        const mine = t.user_id === data.uid;
+                        const member = data.members.find(
+                          (m) => m.task_id === t.id && m.user_id === data.uid,
+                        );
+                        const members = data.members.filter((m) => m.task_id === t.id);
+                        return (
+                          <article className="entry-card" key={t.id}>
+                            <div className="entry-date">
+                              <Users />
+                              <span>{members.length + 1} қатысушы</span>
+                            </div>
+                            <h3>{t.title}</h3>
+                            <p>
+                              {members.filter((m) => m.completed).length + (t.completed ? 1 : 0)}{" "}
+                              қатысушы орындады
+                            </p>
+                            <Button
+                              variant={
+                                (mine ? t.completed : member?.completed) ? "secondary" : "outline"
+                              }
+                              disabled={busy}
+                              onClick={() =>
+                                mutate(() =>
+                                  mine
+                                    ? supabase
+                                        .from("shared_tasks")
+                                        .update({ completed: !t.completed })
+                                        .eq("id", t.id)
+                                    : supabase
+                                        .from("shared_task_members")
+                                        .update({ completed: !member?.completed })
+                                        .eq("task_id", t.id)
+                                        .eq("user_id", data.uid),
+                                )
+                              }
+                            >
+                              <Check />
+                              {(mine ? t.completed : member?.completed)
+                                ? "Мен орындадым"
+                                : "Орындадым деп белгілеу"}
+                            </Button>
+                            {mine && (
+                              <div className="task-actions">
+                                <Button
+                                  variant="ghost"
+                                  onClick={async () => {
+                                    try {
+                                      await navigator.clipboard.writeText(t.invite_code);
+                                      toast.success("Шақыру коды көшірілді");
+                                    } catch {
+                                      toast.error("Кодты көшіру мүмкін болмады");
+                                    }
+                                  }}
+                                >
+                                  <Copy />
+                                  Шақыру кодын көшіру
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`${t.title} жою`}
+                                  disabled={busy}
+                                  onClick={() =>
+                                    mutate(() =>
+                                      supabase.from("shared_tasks").delete().eq("id", t.id),
+                                    )
+                                  }
+                                >
+                                  <Trash2 />
+                                </Button>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <Empty text="Бірге орындайтын тапсырма қос немесе шақыру кодын енгіз." />
+                  )}
+                </>
+              )}
+              {section === "/statistics" && (
+                <div className="statistics-page">
+                  <section className="statistics-section calendar-section">
+                    <div className="stats-section-heading">
+                      <div>
+                        <h2>Күнтізбе</h2>
+                        <p>
+                          {calendarMode === "week"
+                            ? "Таңдалған аптаның күндері"
+                            : calendarMode === "month"
+                              ? "Таңдалған айдың күндері"
+                              : "Жылды шолу"}
+                        </p>
+                      </div>
+                      <div className="calendar-controls">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          aria-label="Алдыңғы кезең"
+                          onClick={() => shiftCalendar(-1)}
+                        >
+                          <ChevronLeft />
+                        </Button>
+                        <strong>
+                          {calendarMode === "year"
+                            ? calendarYear
+                            : calendarMode === "month"
+                              ? `${["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"][calendarMonth]} ${calendarYear}`
+                              : `${kazakhDate(new Date(`${rangeStart}T12:00:00`), "short")} – ${kazakhDate(new Date(`${rangeEnd}T12:00:00`), "short")}`}
+                        </strong>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          aria-label="Келесі кезең"
+                          onClick={() => shiftCalendar(1)}
+                        >
+                          <ChevronRight />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="calendar-shell">
+                      <div className="calendar-main">
+                        <div
+                          className="calendar-filters"
+                          role="tablist"
+                          aria-label="Күнтізбе кезеңі"
+                        >
+                          {(
+                            [
+                              ["week", "Апта"],
+                              ["month", "Ай"],
+                              ["year", "Жыл"],
+                            ] as const
+                          ).map(([mode, label]) => (
+                            <Button
+                              key={mode}
+                              type="button"
+                              role="tab"
+                              aria-selected={calendarMode === mode}
+                              variant={calendarMode === mode ? "secondary" : "ghost"}
+                              onClick={() => {
+                                setCalendarMode(mode);
+                                if (mode === "year")
+                                  setCalendarYear(
+                                    new Date(`${selectedDay}T12:00:00`).getFullYear(),
+                                  );
+                                if (mode === "month" || mode === "week") {
+                                  const d = new Date(`${selectedDay}T12:00:00`);
+                                  setCalendarYear(d.getFullYear());
+                                  setCalendarMonth(d.getMonth());
+                                }
+                              }}
+                            >
+                              {label}
+                            </Button>
+                          ))}
+                        </div>
+                        <div
+                          className="calendar-metric-filters"
+                          role="tablist"
+                          aria-label="Күнтізбе деректерінің сүзгісі"
+                        >
+                          {Object.entries(calendarMetricLabels).map(([key, label]) => (
+                            <Button
+                              key={key}
+                              type="button"
+                              role="tab"
+                              aria-selected={calendarMetric === key}
+                              variant={calendarMetric === key ? "secondary" : "ghost"}
+                              onClick={() => setCalendarMetric(key as typeof calendarMetric)}
+                            >
+                              {label}
+                            </Button>
+                          ))}
+                        </div>
+                        {calendarMode === "week" && (
+                          <div className="week-strip">
+                            {Array.from({ length: 7 }, (_, i) => {
+                              const d = new Date(`${rangeStart}T12:00:00`);
+                              d.setDate(d.getDate() + i);
+                              const date = dateString(d);
+                              const count = calendarValue(date);
+                              return (
+                                <button
+                                  type="button"
+                                  title={calendarDescription(date)}
+                                  className={`week-chip heat-${calendarLevel(date)} ${selectedDay === date ? "week-chip-selected" : ""}`}
+                                  aria-pressed={selectedDay === date}
+                                  key={date}
+                                  onClick={() => chooseDay(date)}
+                                >
+                                  <span>{kazakhDate(d, "short")}</span>
+                                  <strong>{d.getDate()}</strong>
+                                  <small>
+                                    {calendarMetric === "mood"
+                                      ? count
+                                        ? `${count}/5 көңіл күй`
+                                        : "—"
+                                      : `${count} ${calendarMetricLabels[calendarMetric].toLowerCase()}`}
+                                  </small>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {calendarMode === "month" && (
+                          <div
+                            className="annual-calendar month-calendar"
+                            role="grid"
+                            aria-label={`${calendarYear} жылғы ай күнтізбесі`}
+                          >
+                            <div className="calendar-weekday">Дс</div>
+                            <div className="calendar-weekday">Сс</div>
+                            <div className="calendar-weekday">Ср</div>
+                            <div className="calendar-weekday">Бс</div>
+                            <div className="calendar-weekday">Жм</div>
+                            <div className="calendar-weekday">Сб</div>
+                            <div className="calendar-weekday">Жс</div>
+                            {monthCellsFor(calendarYear, calendarMonth).map((day, index) => {
+                              if (day === null)
+                                return <span className="calendar-empty" key={`empty-${index}`} />;
+                              const date = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                              const count = calendarValue(date);
+                              return (
+                                <button
+                                  type="button"
+                                  role="gridcell"
+                                  aria-selected={selectedDay === date}
+                                  aria-label={calendarDescription(date)}
+                                  title={calendarDescription(date)}
+                                  className={`calendar-day heat-${calendarLevel(date)} ${selectedDay === date ? "calendar-day-selected" : ""}`}
+                                  key={date}
+                                  onClick={() => chooseDay(date)}
+                                >
+                                  {day}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {calendarMode === "year" && (
+                          <div className="year-calendar">
+                            {Array.from({ length: 12 }, (_, month) => (
+                              <section className="mini-month" key={month}>
+                                <h3>
+                                  {
+                                    [
+                                      "Қаңтар",
+                                      "Ақпан",
+                                      "Наурыз",
+                                      "Сәуір",
+                                      "Мамыр",
+                                      "Маусым",
+                                      "Шілде",
+                                      "Тамыз",
+                                      "Қыркүйек",
+                                      "Қазан",
+                                      "Қараша",
+                                      "Желтоқсан",
+                                    ][month]
+                                  }
+                                </h3>
+                                <div className="mini-month-grid">
+                                  {["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"].map((day) => (
+                                    <span className="mini-weekday" key={day}>
+                                      {day}
+                                    </span>
+                                  ))}
+                                  {monthCellsFor(calendarYear, month).map((day, index) => {
+                                    if (day === null)
+                                      return <span className="mini-empty" key={`empty-${index}`} />;
+                                    const date = `${calendarYear}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                                    const count = calendarValue(date);
+                                    return (
+                                      <button
+                                        type="button"
+                                        title={calendarDescription(date)}
+                                        aria-label={calendarDescription(date)}
+                                        aria-pressed={selectedDay === date}
+                                        className={`mini-day heat-${calendarLevel(date)} ${selectedDay === date ? "calendar-day-selected" : ""}`}
+                                        key={date}
+                                        onClick={() => chooseDay(date)}
+                                      >
+                                        {day}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </section>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <aside className="calendar-completion">
+                        <div
+                          className="completion-ring"
+                          style={{
+                            background: `conic-gradient(var(--primary) ${selectedRingValue}%,var(--secondary) ${selectedRingValue}%)`,
+                          }}
+                        >
+                          <span>
+                            {calendarMetric === "mood"
+                              ? periodMoodAverage === "—"
+                                ? "—"
+                                : `${periodMoodAverage}/5`
+                              : selectedCalendarValue}
+                          </span>
+                        </div>
+                        <p>
+                          {calendarMetric === "mood"
+                            ? "Орташа көңіл күй"
+                            : `${kazakhDate(selectedDate, "short")} · ${calendarMetricLabels[calendarMetric].toLowerCase()}`}
+                        </p>
+                      </aside>
+                    </div>
+                    <div className="calendar-legend">
+                      <span>Аз</span>
+                      {[0, 1, 2, 3, 4].map((level) => (
+                        <i className={`heat-${level}`} key={level} />
+                      ))}
+                      <span>
+                        {calendarMetric === "mood"
+                          ? "Көңіл күй деңгейі"
+                          : `${calendarMetricLabels[calendarMetric]} саны`}
+                      </span>
+                    </div>
+                  </section>
+                  <section className="day-history">
+                    <h2>{kazakhDate(selectedDate, "date")} — таңдалған күн</h2>
+                    <div className="history-columns">
+                      <div>
+                        <h3>
+                          Әдеттер{" "}
+                          <small>
+                            {selectedLogs.length} / {selectedHabits.length} орындалды
+                          </small>
+                        </h3>
+                        {selectedHabits.length ? (
+                          <div className="item-list">
+                            {selectedHabits.map((h) => {
+                              const done = selectedLogs.some((log) => log.habit_id === h.id);
+                              return (
+                                <div className="habit-row" key={h.id}>
+                                  <span>{h.title}</span>
+                                  <strong className={done ? "form-success" : ""}>
+                                    {done ? "Орындалды" : "Орындалмады"}
+                                  </strong>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <Empty text="Бұл күні әдеттер әлі қосылмаған." />
+                        )}
+                      </div>
+                      <div>
+                        <h3>
+                          Мақсаттар <small>{selectedGoalsDone} орындалды</small>
+                        </h3>
+                        {dayGoals.length ? (
+                          <div className="item-list">
+                            {dayGoals.map((g) => {
+                              const snapshot = goalProgressAt(g.id, selectedDay);
+                              return (
+                                <div className="goal-history-row" key={g.id}>
+                                  <span>{g.title}</span>
+                                  {snapshot ? (
+                                    <strong>
+                                      {snapshot.progress === 100
+                                        ? "Орындалды"
+                                        : `${snapshot.progress}%`}
+                                    </strong>
+                                  ) : (
+                                    <small>Прогресс белгіленбеген</small>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <Empty text="Бұл күні мақсаттар жоқ." />
+                        )}
+                      </div>
+                      <div>
+                        <h3>Күнделік</h3>
+                        <div className="day-summary-value">
+                          {selectedDiary.length ? "Бар" : "Жоқ"}
+                          {selectedDiary.length > 1 && (
+                            <small> · {selectedDiary.length} жазба</small>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <h3>Көңіл күй</h3>
+                        {selectedMood ? (
+                          <div className="goal-history-row">
+                            <strong>{moodLabels[selectedMood.mood - 1]}</strong>
+                            <span>{selectedMood.note || "Ескертпе жоқ."}</span>
+                          </div>
+                        ) : (
+                          <Empty text="Белгі қойылмаған." />
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              )}
+              {section === "/admin" &&
+                (data.admin ? (
+                  <AdminPanel tab={adminTab} setTab={setAdminTab} />
+                ) : (
+                  <Empty text="Бұл бет тек әкімшіге арналған." />
+                ))}
+            </>
+          )}
+          <footer className="workspace-footer">
+            day by day ♡ <span>Кішкентай қадамдарың да маңызды.</span>
+          </footer>
+        </main>
+      </div>
+      <Dialog open={modal} onOpenChange={setModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {section === "/habits"
+                ? "Жаңа әдет"
+                : section === "/goals"
+                  ? "Жаңа мақсат"
+                  : section === "/shared"
+                    ? "Ортақ тапсырма"
+                    : "Жаңа күнделік жазбасы"}
+            </DialogTitle>
+            <DialogDescription>Өзің үшін тағы бір қадам.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={create} className="auth-form">
+            <label>
+              Атауы
+              <input name="title" placeholder="Ойыңды осында жаз..." required maxLength={200} />
+            </label>
+            {(section === "/diary" || section === "/dashboard") && (
+              <label>
+                Ойларым
+                <textarea name="content" placeholder="Бүгін мен..." required maxLength={20000} />
+              </label>
+            )}
+            <Button disabled={busy}>
+              Сақтау
+              <Check />
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
-function Empty({text}:{text:string}){return <div className="empty-state"><Flower2/><p>{text}</p></div>}
-function Metric({icon,value,label}:{icon:ReactNode,value:string,label:string}){return <article className="metric"><span className="metric-icon">{icon}</span><strong>{value}</strong><small>{label}</small></article>}
-function MoodPicker({mood,setMood}:{mood:number,setMood:(n:number)=>void}){return <div className="mood-picker">{moods.map((m,i)=><Button key={m} variant="ghost" aria-label={moodLabels[i]} aria-pressed={mood===i+1} className={mood===i+1?'mood-selected':''} onClick={()=>setMood(i+1)}><span>{m}</span><small>{moodLabels[i]}</small></Button>)}</div>}
-function AdminPanel({tab,setTab}:{tab:string,setTab:(tab:string)=>void}){const{data}=useSuspenseQuery(overviewQuery);const tabs=[['profiles','Пайдаланушылар'],['diary','Күнделіктер'],['habits','Әдеттер'],['logs','Әдет белгілері'],['goals','Мақсаттар'],['moods','Көңіл-күй'],['tasks','Тапсырмалар'],['members','Қатысушылар']] as const;const rows=data[tab as keyof typeof data]??[];return <><div className="metric-grid"><Metric icon={<Users/>} value={String(data.profiles.length)} label="Пайдаланушы"/><Metric icon={<BookOpen/>} value={String(data.diary.filter(d=>d.entry_date===today).length)} label="Күнделік жазбасы"/><Metric icon={<Target/>} value={String(data.goals.length)} label="Мақсат"/><Metric icon={<Heart/>} value={String(data.moods.length)} label="Көңіл-күй белгісі"/></div><div className="admin-tabs">{tabs.map(([id,name])=><Button key={id} variant={tab===id?'secondary':'ghost'} onClick={()=>setTab(id)}>{name}</Button>)}</div><div className="admin-table"><table><thead><tr><th>Пайдаланушы</th><th>Жазба</th><th>Қосымша мәлімет</th></tr></thead><tbody>{rows.map(row=>{const r=row as unknown as Record<string,unknown>;const uid=String(r['user_id']??r['id']);const name=data.profiles.find(p=>p.id===uid)?.display_name??uid;return <tr key={String(r['id'])}><td>{name}</td><td>{String(r['title']??r['display_name']??r['note']??r['log_date']??'—')}</td><td>{String(r['content']??(r['progress']!==undefined?`${r['progress']}%`:r['mood']!==undefined?`${r['mood']} / 5`:r['completed']!==undefined?r['completed']?'Орындалды':'Орындалмаған':r['created_at']??'—'))}</td></tr>;})}</tbody></table>{!rows.length&&<Empty text="Әзірге жазба жоқ."/>}</div><p className="privacy-note">Әкімші панелі тек оқуға арналған. </p></>}
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="empty-state">
+      <Flower2 />
+      <p>{text}</p>
+    </div>
+  );
+}
+function Metric({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
+  return (
+    <article className="metric">
+      <span className="metric-icon">{icon}</span>
+      <strong>{value}</strong>
+      <small>{label}</small>
+    </article>
+  );
+}
+function MoodPicker({ mood, setMood }: { mood: number; setMood: (n: number) => void }) {
+  return (
+    <div className="mood-picker">
+      {moods.map((m, i) => (
+        <Button
+          key={m}
+          variant="ghost"
+          aria-label={moodLabels[i]}
+          aria-pressed={mood === i + 1}
+          className={mood === i + 1 ? "mood-selected" : ""}
+          onClick={() => setMood(i + 1)}
+        >
+          <span>{m}</span>
+          <small>{moodLabels[i]}</small>
+        </Button>
+      ))}
+    </div>
+  );
+}
+function AdminPanel({ tab, setTab }: { tab: string; setTab: (tab: string) => void }) {
+  const { data } = useSuspenseQuery(overviewQuery);
+  const today = localDate();
+  const tabs = [
+    ["profiles", "Пайдаланушылар"],
+    ["diary", "Күнделіктер"],
+    ["habits", "Әдеттер"],
+    ["logs", "Әдет белгілері"],
+    ["goals", "Мақсаттар"],
+    ["moods", "Көңіл-күй"],
+    ["tasks", "Тапсырмалар"],
+    ["members", "Қатысушылар"],
+  ] as const;
+  const rows = data[tab as keyof typeof data] ?? [];
+  return (
+    <>
+      <div className="metric-grid">
+        <Metric icon={<Users />} value={String(data.profiles.length)} label="Пайдаланушы" />
+        <Metric
+          icon={<BookOpen />}
+          value={String(data.diary.filter((d) => d.entry_date === today).length)}
+          label="Күнделік жазбасы"
+        />
+        <Metric icon={<Target />} value={String(data.goals.length)} label="Мақсат" />
+        <Metric icon={<Heart />} value={String(data.moods.length)} label="Көңіл-күй белгісі" />
+      </div>
+      <div className="admin-tabs">
+        {tabs.map(([id, name]) => (
+          <Button key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>
+            {name}
+          </Button>
+        ))}
+      </div>
+      <div className="admin-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Пайдаланушы</th>
+              <th>Жазба</th>
+              <th>Қосымша мәлімет</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const r = row as unknown as Record<string, unknown>;
+              const uid = String(r["user_id"] ?? r["id"]);
+              const name = data.profiles.find((p) => p.id === uid)?.display_name ?? uid;
+              return (
+                <tr key={String(r["id"])}>
+                  <td>{name}</td>
+                  <td>
+                    {String(r["title"] ?? r["display_name"] ?? r["note"] ?? r["log_date"] ?? "—")}
+                  </td>
+                  <td>
+                    {String(
+                      r["content"] ??
+                        (r["progress"] !== undefined
+                          ? `${r["progress"]}%`
+                          : r["mood"] !== undefined
+                            ? `${r["mood"]} / 5`
+                            : r["completed"] !== undefined
+                              ? r["completed"]
+                                ? "Орындалды"
+                                : "Орындалмаған"
+                              : (r["created_at"] ?? "—")),
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!rows.length && <Empty text="Әзірге жазба жоқ." />}
+      </div>
+      <p className="privacy-note">Әкімші панелі тек оқуға арналған. </p>
+    </>
+  );
+}
+;
+
