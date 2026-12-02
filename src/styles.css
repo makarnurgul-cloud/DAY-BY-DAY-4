@@ -748,7 +748,8 @@
 }
 .cat-themed-heading {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  min-height: 138px;
   padding: 24px 28px;
   border: 1px solid #f0dce5;
   border-radius: 24px;
@@ -756,11 +757,12 @@
 }
 .cat-illustration {
   position: absolute;
-  right: 32px;
-  top: 50%;
-  width: 104px;
-  height: 96px;
-  transform: translateY(-50%) rotate(5deg);
+  right: 30px;
+  top: auto;
+  bottom: -18px;
+  width: 62px;
+  height: 57px;
+  transform: rotate(5deg);
   overflow: visible;
   filter: drop-shadow(0 5px 5px rgb(166 92 123 / 14%));
 }
@@ -828,9 +830,10 @@
 @media (max-width: 600px) {
   .cat-illustration {
     right: 12px;
-    top: 12px;
-    width: 64px;
-    height: 58px;
+    top: auto;
+    bottom: -14px;
+    width: 48px;
+    height: 44px;
     transform: none;
   }
   .cat-themed-heading {
