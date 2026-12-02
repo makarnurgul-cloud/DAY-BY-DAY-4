@@ -746,6 +746,56 @@
   color: var(--muted-foreground);
   font-size: 13px;
 }
+.cat-themed-heading {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 28px;
+  border: 1px solid #f0dce5;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #fff5f9, #fff 70%);
+}
+.cat-themed-heading::after {
+  content: "🐱";
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%) rotate(7deg);
+  font-size: 52px;
+  filter: drop-shadow(0 5px 5px rgb(166 92 123 / 14%));
+}
+.cat-themed-heading > div,
+.cat-themed-heading > .page-actions {
+  position: relative;
+  z-index: 1;
+}
+.cat-themed-heading h1 {
+  color: #573846;
+}
+.cat-themed-page .entry-card {
+  border-color: #efd9e3;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #fff8fb);
+  box-shadow: 0 8px 24px rgb(135 71 97 / 6%);
+}
+.cat-themed-page .entry-date {
+  color: #b65f83;
+}
+.cat-themed-page .entry-card h3 {
+  color: #573846;
+}
+.cat-progress-summary {
+  border: 1px solid #efd9e3;
+  border-radius: 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  background: #fff7fa;
+}
+.cat-progress-summary strong {
+  color: #b65f83;
+}
+.cat-progress-summary progress {
+  accent-color: #c56f93;
+}
 .progress-summary {
   display: flex;
   align-items: center;

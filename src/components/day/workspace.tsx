@@ -491,7 +491,9 @@ export function Workspace({
             </>
           ) : (
             <>
-              <div className="page-heading">
+              <div
+                className={`page-heading ${["/diary", "/habits", "/goals"].includes(section) ? "cat-themed-heading" : ""}`}
+              >
                 <div>
                   <span className="eyebrow">МЕНІҢ КЕҢІСТІГІМ</span>
                   <h1>{title}</h1>
@@ -550,20 +552,20 @@ export function Workspace({
                   </div>
                 )}
               </div>
-              {section === "/diary" && diaryList()}
+              {section === "/diary" && <div className="cat-themed-page">{diaryList()}</div>}
               {section === "/habits" && (
-                <>
-                  <div className="progress-summary">
+                <div className="cat-themed-page">
+                  <div className="progress-summary cat-progress-summary">
                     <strong>{completionRate(todayLogs.length, data.habits.length)}%</strong>
                     <span>Бүгінгі әдеттерің орындалды</span>
                     <progress value={todayLogs.length} max={Math.max(data.habits.length, 1)} />
                   </div>
                   {habitList()}
-                </>
+                </div>
               )}
               {section === "/goals" &&
                 (todayGoals.length ? (
-                  <div className="diary-grid">
+                  <div className="diary-grid cat-themed-page">
                     {todayGoals.map((g) => (
                       <article className="entry-card" key={g.id}>
                         <div className="entry-date">
