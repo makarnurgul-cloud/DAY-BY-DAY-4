@@ -64,6 +64,8 @@ export function Workspace({
   const [adminTab, setAdminTab] = useState("profiles");
   const today = localDate();
   const now = new Date();
+  const formatCalendarDate = (date: Date) =>
+    `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
   const [calendarMode, setCalendarMode] = useState<"week" | "month" | "year">("month");
   const [calendarYear, setCalendarYear] = useState(now.getFullYear());
   const [calendarMonth, setCalendarMonth] = useState(now.getMonth());
@@ -805,7 +807,7 @@ export function Workspace({
                             ? calendarYear
                             : calendarMode === "month"
                               ? `${["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"][calendarMonth]} ${calendarYear}`
-                              : `${kazakhDate(new Date(`${rangeStart}T12:00:00`), "short")} – ${kazakhDate(new Date(`${rangeEnd}T12:00:00`), "short")}`}
+                              : `${formatCalendarDate(new Date(`${rangeStart}T12:00:00`))} – ${formatCalendarDate(new Date(`${rangeEnd}T12:00:00`))}`}
                         </strong>
                         <Button
                           variant="outline"
@@ -888,9 +890,8 @@ export function Workspace({
                                   key={date}
                                   onClick={() => chooseDay(date)}
                                 >
-                                  <span>
-                                    {`${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`}
-                                  </span>
+                                  <span>{kazakhDate(d, "short")}</span>
+                                  <strong>{d.getDate()}</strong>
                                   <small>
                                     {calendarMetric === "mood"
                                       ? count
