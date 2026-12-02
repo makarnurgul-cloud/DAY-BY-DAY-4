@@ -159,7 +159,7 @@ export function Workspace({
   const shiftCalendar = (delta: number) => {
     if (calendarMode === "week") {
       const d = new Date(`${selectedDay}T12:00:00`);
-      d.setDate(d.getDate() + delta * 7);
+      d.setDate(d.getDate() + delta);
       setSelectedDay(dateString(d));
       setCalendarYear(d.getFullYear());
       setCalendarMonth(d.getMonth());
@@ -807,7 +807,7 @@ export function Workspace({
                             ? calendarYear
                             : calendarMode === "month"
                               ? `${["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"][calendarMonth]} ${calendarYear}`
-                              : `${formatCalendarDate(new Date(`${rangeStart}T12:00:00`))} – ${formatCalendarDate(new Date(`${rangeEnd}T12:00:00`))}`}
+                              : formatCalendarDate(selectedDate)}
                         </strong>
                         <Button
                           variant="outline"
