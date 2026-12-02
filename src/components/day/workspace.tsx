@@ -888,8 +888,9 @@ export function Workspace({
                                   key={date}
                                   onClick={() => chooseDay(date)}
                                 >
-                                  <span>{new Intl.DateTimeFormat("kk-KZ", { weekday: "long" }).format(d)}</span>
-                                  <strong>{d.getDate()}</strong>
+                                  <span>
+                                    {`${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`}
+                                  </span>
                                   <small>
                                     {calendarMetric === "mood"
                                       ? count
