@@ -754,14 +754,42 @@
   border-radius: 24px;
   background: linear-gradient(115deg, #fff5f9, #fff 70%);
 }
-.cat-themed-heading::after {
-  content: "🐱";
+.cat-illustration {
   position: absolute;
-  right: 28px;
+  right: 32px;
   top: 50%;
-  transform: translateY(-50%) rotate(7deg);
-  font-size: 52px;
+  width: 104px;
+  height: 96px;
+  transform: translateY(-50%) rotate(5deg);
+  overflow: visible;
   filter: drop-shadow(0 5px 5px rgb(166 92 123 / 14%));
+}
+.cat-fur {
+  fill: #fff;
+  stroke: #9c657c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.cat-ear {
+  fill: #f6bfd2;
+}
+.cat-face,
+.cat-whiskers,
+.cat-tail {
+  fill: none;
+  stroke: #62404e;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cat-blush {
+  fill: #f5a9c2;
+  opacity: .75;
+}
+.cat-heart {
+  fill: #ee91b1;
+  stroke: #9c657c;
+  stroke-width: 2;
 }
 .cat-themed-heading > div,
 .cat-themed-heading > .page-actions {
@@ -776,6 +804,7 @@
   border-radius: 20px;
   background: linear-gradient(145deg, #fff, #fff8fb);
   box-shadow: 0 8px 24px rgb(135 71 97 / 6%);
+  background-image: radial-gradient(ellipse at 96% 94%, rgb(246 196 214 / 18%), transparent 28%);
 }
 .cat-themed-page .entry-date {
   color: #b65f83;
@@ -795,6 +824,18 @@
 }
 .cat-progress-summary progress {
   accent-color: #c56f93;
+}
+@media (max-width: 600px) {
+  .cat-illustration {
+    right: 12px;
+    top: 12px;
+    width: 64px;
+    height: 58px;
+    transform: none;
+  }
+  .cat-themed-heading {
+    padding-right: 70px;
+  }
 }
 .progress-summary {
   display: flex;

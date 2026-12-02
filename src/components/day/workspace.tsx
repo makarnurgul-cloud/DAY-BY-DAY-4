@@ -513,6 +513,29 @@ export function Workspace({
                                 : "Барлық пайдаланушы деректері."}
                   </p>
                 </div>
+                {["/diary", "/habits", "/goals"].includes(section) && (
+                  <svg
+                    className="cat-illustration"
+                    viewBox="0 0 120 110"
+                    role="img"
+                    aria-label="Қызғылт мысық"
+                  >
+                    <path
+                      className="cat-tail"
+                      d="M91 81c23 1 26-22 12-28-8-3-13 4-9 9 2 3 7 2 8-1"
+                    />
+                    <path
+                      className="cat-fur"
+                      d="M22 48 18 15l26 16c10-4 23-4 33 0l25-16-3 34c8 10 11 22 8 34-4 16-19 23-47 23S17 98 13 82c-3-12 1-25 9-34Z"
+                    />
+                    <path className="cat-ear" d="m27 28 15 9-12 8Zm61 0-14 9 12 8Z" />
+                    <ellipse className="cat-blush" cx="34" cy="68" rx="9" ry="5" />
+                    <ellipse className="cat-blush" cx="87" cy="68" rx="9" ry="5" />
+                    <path className="cat-face" d="M42 57v4m36-4v4m-19 4 3 3 3-3m-3 3c-4 8-11 8-15 3m15-3c4 8 11 8 15 3" />
+                    <path className="cat-whiskers" d="m12 65-9-2m10 8-9 2m103-8 9-2m-10 8 9 2" />
+                    <path className="cat-heart" d="M91 15c-5-8-17 0 0 13 17-13 5-21 0-13Z" />
+                  </svg>
+                )}
                 {section === "/shared" && (
                   <Button onClick={() => setModal(true)}>
                     <Plus />
