@@ -1134,21 +1134,27 @@
 .mini-day:hover {
   outline: 1px solid var(--primary);
 }
+.mini-day.heat-0,
+.week-chip.heat-0,
+.calendar-day.heat-0,
+.calendar-legend .heat-0 {
+  background: var(--card);
+}
 .mini-day.heat-1,
 .week-chip.heat-1 {
-  background: color-mix(in srgb, var(--primary) 18%, var(--card));
+  background: color-mix(in srgb, var(--primary) 22%, var(--card));
 }
 .mini-day.heat-2,
 .week-chip.heat-2 {
-  background: color-mix(in srgb, var(--primary) 34%, var(--card));
+  background: color-mix(in srgb, var(--primary) 42%, var(--card));
 }
 .mini-day.heat-3,
 .week-chip.heat-3 {
-  background: color-mix(in srgb, var(--primary) 54%, var(--card));
+  background: color-mix(in srgb, var(--primary) 62%, var(--card));
 }
 .mini-day.heat-4,
 .week-chip.heat-4 {
-  background: color-mix(in srgb, var(--primary) 78%, var(--card));
+  background: color-mix(in srgb, var(--primary) 82%, var(--card));
 }
 .calendar-legend {
   margin-top: 12px;
@@ -1437,23 +1443,23 @@
 }
 .calendar-day.heat-0,
 .calendar-legend .heat-0 {
-  background: var(--secondary);
+  background: var(--card);
 }
 .calendar-day.heat-1,
 .calendar-legend .heat-1 {
-  background: color-mix(in srgb, var(--primary) 18%, var(--card));
+  background: color-mix(in srgb, var(--primary) 22%, var(--card));
 }
 .calendar-day.heat-2,
 .calendar-legend .heat-2 {
-  background: color-mix(in srgb, var(--primary) 34%, var(--card));
+  background: color-mix(in srgb, var(--primary) 42%, var(--card));
 }
 .calendar-day.heat-3,
 .calendar-legend .heat-3 {
-  background: color-mix(in srgb, var(--primary) 54%, var(--card));
+  background: color-mix(in srgb, var(--primary) 62%, var(--card));
 }
 .calendar-day.heat-4,
 .calendar-legend .heat-4 {
-  background: color-mix(in srgb, var(--primary) 78%, var(--card));
+  background: color-mix(in srgb, var(--primary) 82%, var(--card));
 }
 .calendar-legend {
   display: flex;

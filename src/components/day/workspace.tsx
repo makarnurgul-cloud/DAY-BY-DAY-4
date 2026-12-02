@@ -1013,14 +1013,18 @@ export function Workspace({
                       </aside>
                     </div>
                     <div className="calendar-legend">
-                      <span>Аз</span>
+                      <span>Әрекет жоқ</span>
                       {[0, 1, 2, 3, 4].map((level) => (
-                        <i className={`heat-${level}`} key={level} />
+                        <i
+                          className={`heat-${level}`}
+                          key={level}
+                          title={level === 0 ? "Әрекет жоқ" : `${level} белсенділік деңгейі`}
+                        />
                       ))}
                       <span>
                         {calendarMetric === "mood"
                           ? "Көңіл күй деңгейі"
-                          : `${calendarMetricLabels[calendarMetric]} саны`}
+                          : `Белсенділік деңгейі · ${calendarMetricLabels[calendarMetric].toLowerCase()}`}
                       </span>
                     </div>
                   </section>
