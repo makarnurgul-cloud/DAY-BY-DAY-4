@@ -888,7 +888,7 @@ export function Workspace({
                                   key={date}
                                   onClick={() => chooseDay(date)}
                                 >
-                                  <span>{kazakhDate(d, "short")}</span>
+                                  <span>{new Intl.DateTimeFormat("kk-KZ", { weekday: "long" }).format(d)}</span>
                                   <strong>{d.getDate()}</strong>
                                   <small>
                                     {calendarMetric === "mood"
