@@ -646,7 +646,7 @@ export function Workspace({
                 </>
               )}
               {section === "/shared" && (
-                <>
+                <div className="shared-page">
                   <form
                     className="invite-form"
                     onSubmit={async (e) => {
@@ -750,7 +750,7 @@ export function Workspace({
                   ) : (
                     <Empty text="Бірге орындайтын тапсырма қос немесе шақыру кодын енгіз." />
                   )}
-                </>
+                </div>
               )}
               {section === "/statistics" && (
                 <div className="statistics-page">
