@@ -2011,6 +2011,23 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.task-recipient-picker label.task-recipient-disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.task-recipient-picker label > small {
+  margin-left: auto;
+  color: #a44870;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.invite-task-title {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #fff0f6;
+  color: #573846;
+  font-weight: 700;
+}
 .task-dialog {
   width: min(720px, calc(100vw - 32px));
   max-width: none;

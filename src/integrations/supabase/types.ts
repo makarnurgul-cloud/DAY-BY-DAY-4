@@ -344,6 +344,7 @@ export type Database = {
       get_social_profiles: { Args: { _ids: string[] }; Returns: { avatar_url: string | null; display_name: string; id: string; last_seen_at: string | null }[] }
       touch_presence: { Args: Record<PropertyKey, never>; Returns: undefined }
       create_shared_task_with_invites: { Args: { _description: string; _due_date: string | null; _recipients: string[]; _title: string }; Returns: string }
+      invite_friends_to_task: { Args: { _friends: string[]; _task: string }; Returns: number }
       get_task_invites: { Args: Record<PropertyKey, never>; Returns: { created_at: string; description: string; due_date: string | null; id: string; recipient_id: string; sender_id: string; status: string; task_id: string; title: string }[] }
       send_friend_request: { Args: { _recipient: string }; Returns: string }
       remove_friend: { Args: { _friend: string }; Returns: undefined }
