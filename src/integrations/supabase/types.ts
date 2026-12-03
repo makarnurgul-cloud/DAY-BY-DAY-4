@@ -253,25 +253,34 @@ export type Database = {
       shared_tasks: {
         Row: {
           completed: boolean
+          completed_at: string | null
+          completed_by: string | null
           created_at: string
           id: string
           invite_code: string
+          is_shared: boolean
           title: string
           user_id: string
         }
         Insert: {
           completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
           id?: string
           invite_code?: string
+          is_shared?: boolean
           title: string
           user_id: string
         }
         Update: {
           completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
           id?: string
           invite_code?: string
+          is_shared?: boolean
           title?: string
           user_id?: string
         }

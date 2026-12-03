@@ -996,6 +996,41 @@
 .shared-page .task-actions button {
   color: #8d4664;
 }
+.social-panel {
+  margin: 0 0 22px;
+  padding: 20px 22px;
+  border: 1px solid #efd9e3;
+  border-radius: 20px;
+  background: #fffafd;
+}
+.social-panel form,
+.social-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+.social-panel form input:not([type="checkbox"]) {
+  flex: 1 1 220px;
+  min-height: 42px;
+  border: 1px solid #efd5e0;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.social-panel h2,
+.social-panel h3 {
+  margin: 10px 0;
+  color: #70475a;
+}
+.social-row > span {
+  flex: 1 1 140px;
+}
+.task-visibility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .invite-form > div {
   display: flex;
   align-items: center;

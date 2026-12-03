@@ -33,11 +33,25 @@ ALTER TABLE public.task_invites ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.task_invites TO authenticated;
 CREATE POLICY task_invites_read ON public.task_invites FOR SELECT TO authenticated
   USING (sender_id = auth.uid() OR recipient_id = auth.uid());
-
 ALTER TABLE public.shared_tasks ADD COLUMN IF NOT EXISTS is_shared boolean NOT NULL DEFAULT true;
 ALTER TABLE public.shared_tasks ADD COLUMN IF NOT EXISTS completed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL;
 ALTER TABLE public.shared_tasks ADD COLUMN IF NOT EXISTS completed_at timestamptz;
 ALTER TABLE public.shared_task_members ADD COLUMN IF NOT EXISTS completed_at timestamptz;
+ALTER TABLE public.shared_task_members ADD COLUMN IF NOT EXISTS completed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL;
+CREATE POLICY task_invites_insert ON public.task_invites FOR INSERT TO authenticated
+  WITH CHECK (sender_id = auth.uid() AND EXISTS (
+    SELECT 1 FROM public.shared_tasks t WHERE t.id = task_id AND t.user_id = auth.uid() AND t.is_shared
+  ));
+
+CREATE OR REPLACE FUNCTION public.search_friends(_query text)
+RETURNS TABLE (id uuid, display_name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT p.id, p.display_name FROM public.profiles p
+  WHERE auth.uid() IS NOT NULL AND p.id <> auth.uid()
+    AND p.display_name ILIKE '%' || left(trim(_query), 80) || '%'
+  ORDER BY p.display_name LIMIT 20
+$$;
+REVOKE ALL ON FUNCTION public.search_friends(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_friends(text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.send_friend_request(_recipient uuid)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -85,6 +99,27 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.respond_task_invite(uuid, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.respond_task_invite(uuid, boolean) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.complete_shared_task(_task uuid, _completed boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE is_owner boolean;
+BEGIN
+  SELECT user_id = auth.uid() INTO is_owner FROM public.shared_tasks WHERE id = _task;
+  IF is_owner IS NULL THEN RAISE EXCEPTION 'Task not found'; END IF;
+  IF is_owner THEN
+    UPDATE public.shared_tasks SET completed = _completed,
+      completed_by = CASE WHEN _completed THEN auth.uid() ELSE NULL END,
+      completed_at = CASE WHEN _completed THEN now() ELSE NULL END WHERE id = _task;
+  ELSE
+    UPDATE public.shared_task_members SET completed = _completed,
+      completed_by = CASE WHEN _completed THEN auth.uid() ELSE NULL END,
+      completed_at = CASE WHEN _completed THEN now() ELSE NULL END
+    WHERE task_id = _task AND user_id = auth.uid();
+    IF NOT FOUND THEN RAISE EXCEPTION 'Not a task participant'; END IF;
+  END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.complete_shared_task(uuid, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.complete_shared_task(uuid, boolean) TO authenticated;
 
 CREATE INDEX IF NOT EXISTS friendships_addressee_status ON public.friendships(addressee_id, status);
 CREATE INDEX IF NOT EXISTS task_invites_recipient_status ON public.task_invites(recipient_id, status);
