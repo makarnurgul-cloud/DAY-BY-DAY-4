@@ -699,6 +699,7 @@ export function Workspace({
               )}
               {section === "/shared" && (
                 <div className="shared-page">
+                  <div className="shared-overview-grid">
                   <section className="social-panel">
                     <h2>Достар</h2>
                     <form onSubmit={async (e) => { e.preventDefault(); const result = await db.rpc("search_friends", { _query: friendQuery }); if (result.error) { toast.error("Досты іздеу үшін Supabase SQL жаңартуын іске қос."); return; } setFriendResults(result.data ?? []); }}>
@@ -734,6 +735,14 @@ export function Workspace({
                     <h3>Тапсырма шақырулары</h3>
                     {taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").map(i=><div className="social-row" key={i.id}><span>{friendNames[i.sender_id] ?? "Дос"} шақырды</span><Button onClick={async()=>{const r=await db.rpc("respond_task_invite",{_id:i.id,_accept:true});if(r.error)toast.error("Шақыру қабылданбады");void loadSocialData();void refresh();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_task_invite",{_id:i.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
                   </section>
+                  <aside className="together-panel">
+                    <h2>♡ Бірге даму</h2>
+                    <div className="together-metric"><span>🔥</span><div><strong>{data.members.filter(m=>m.completed).length} күн</strong><small>Бірге орындалған қадамдар</small></div></div>
+                    <div className="together-metric"><span>🏆</span><div><strong>{data.tasks.filter(t=>t.completed).length + data.members.filter(m=>m.completed).length}</strong><small>Орындалған тапсырма</small></div></div>
+                    <h3>Ортақ мақсат</h3><p>Бір-біріңе тапсырма беріп, орындалуын бақыла.</p>
+                    <div className="together-highlight"><ChartNoAxesCombined/><span><b>Достың белсенділігі</b><small>{data.members.filter(m=>m.completed).length} тапсырма орындалды</small></span><span>›</span></div>
+                  </aside>
+                  </div>
                   <form
                     className="invite-form"
                     onSubmit={async (e) => {
