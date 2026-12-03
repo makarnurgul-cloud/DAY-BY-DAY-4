@@ -1953,28 +1953,77 @@
 }
 .task-recipient-picker {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
   gap: 8px;
   padding: 14px;
   border: 1px solid #efd5e0;
   border-radius: 15px;
 }
 .task-recipient-picker legend {
+  display: block;
+  max-width: 100%;
   padding-inline: 5px;
   color: #70475a;
   font-size: 13px;
   font-weight: 650;
+  white-space: normal;
 }
 .task-recipient-picker label {
   display: flex;
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 9px;
   padding: 6px 2px;
   color: #573846;
+  white-space: normal;
 }
 .task-recipient-picker input {
   width: 17px;
   height: 17px;
+  flex: none;
+  margin: 0;
   accent-color: #bd6689;
+}
+.task-recipient-picker label > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  align-content: start;
+  border-color: #edcfdd;
+  border-radius: 24px;
+  background: #fffafd;
+}
+.task-dialog .auth-form,
+.task-dialog .auth-form > label {
+  width: 100%;
+  min-width: 0;
+}
+.task-dialog .auth-form > label > input,
+.task-dialog .auth-form > label > textarea {
+  width: 100%;
+  min-width: 0;
+}
+.friend-card-actions {
+  flex-wrap: wrap;
+}
+.friend-card-actions > .remove-friend-button {
+  flex: none;
+  min-height: 42px;
+  border-color: #f0cfda;
+  background: #fff8fa;
+  color: #a44870;
+}
+.friend-card-actions > .remove-friend-button svg {
+  width: 16px;
+  height: 16px;
 }
 .task-recipient-picker p {
   margin: 0;

@@ -75,6 +75,9 @@ export function Workspace({
   const [taskView, setTaskView] = useState<"all" | "mine" | "friends">("all");
   const db = supabase as any;
   const today = localDate();
+  const acceptedFriendships = [...new Map(friendships
+    .filter((friend) => friend.status === "accepted")
+    .map((friend) => [friend.requester_id === data.uid ? friend.addressee_id : friend.requester_id, friend])).values()];
   const taskCompletionHistory = data.tasks.filter((task) => task.is_shared !== false).flatMap((task) => [
     ...(task.completed && task.completed_at
       ? [{ task, userId: task.completed_by ?? task.user_id, completedAt: task.completed_at }]
@@ -315,8 +318,7 @@ export function Workspace({
           );
       });
     if (section === "/shared") {
-      const acceptedFriends = friendships
-        .filter((friend) => friend.status === "accepted")
+      const acceptedFriends = acceptedFriendships
         .map((friend) => friend.requester_id === data.uid ? friend.addressee_id : friend.requester_id);
       const recipients = f.getAll("recipients").map(String).filter((id) => acceptedFriends.includes(id));
       const taskFields = {
@@ -778,7 +780,7 @@ export function Workspace({
                 <div className="shared-page">
                   <div className="shared-overview-grid">
                   <section className="social-panel">
-                    <div className="social-panel-heading"><h2><Users/> Достар <span>({friendships.filter(f=>f.status==="accepted").length})</span></h2></div>
+                    <div className="social-panel-heading"><h2><Users/> Достар <span>({acceptedFriendships.length})</span></h2></div>
                     <form className="friends-search" onSubmit={async (e) => {
                       e.preventDefault();
                       if (!friendQuery.trim()) { toast.message("Іздеу үшін никнейм енгіз."); return; }
@@ -801,19 +803,19 @@ export function Workspace({
                       return <div className="social-row friend-search-result" key={person.id}>{person.avatar_url ? <img className="friend-avatar" src={person.avatar_url} alt=""/> : <span className="friend-avatar">{person.display_name.slice(0,1).toUpperCase()}</span>}<strong>{person.display_name}</strong>{relation?.status==="accepted" ? <small>Достар</small> : relation?.status==="pending" ? <small>{relation.requester_id===data.uid?"Жауап күтілуде":"Кіріс сұраныс"}</small> : <Button onClick={async()=>{const r=await db.rpc("send_friend_request",{_recipient:person.id});if(r.error)toast.error("Сұраныс жіберілмеді");else {toast.success("Достық сұранысы жіберілді");setFriendResults([]);void loadSocialData();}}}><Plus/> Дос қосу</Button>}</div>;
                     })}</div>}
                     <nav className="social-tabs" aria-label="Достар бөлімдері">
-                      <button type="button" className={socialTab === "friends" ? "active" : ""} onClick={() => setSocialTab("friends")}><Users/> Достар <span>{friendships.filter(f=>f.status==="accepted").length}</span></button>
+                      <button type="button" className={socialTab === "friends" ? "active" : ""} onClick={() => setSocialTab("friends")}><Users/> Достар <span>{acceptedFriendships.length}</span></button>
                       <button type="button" className="social-tab-add" onClick={() => { setSelectedTaskFriends([]); setModal(true); }}><Plus/> Тапсырма қосу</button>
                       <button type="button" className={socialTab === "requests" ? "active" : ""} onClick={() => setSocialTab("requests")}><Heart/> Сұраныстар <span>{friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").length}</span></button>
                       <button type="button" className={socialTab === "invites" ? "active" : ""} onClick={() => setSocialTab("invites")}><ArrowRight/> Тапсырма шақырулары <span>{taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").length}</span></button>
                     </nav>
                     {socialTab === "friends" && <div className="friend-cards">
-                    {friendships.filter(f=>f.status==="accepted").map(f=>{
+                    {acceptedFriendships.map(f=>{
                       const friendId=f.requester_id===data.uid?f.addressee_id:f.requester_id;
                       const seen=friendLastSeen[friendId];
                       const online=!!seen&&Date.now()-new Date(seen).getTime()<5*60_000;
                       return <article className="friend-card" key={f.id}>
                         <div className="friend-card-heading">{friendAvatars[friendId] ? <img className="friend-avatar" src={friendAvatars[friendId]} alt="" /> : <span className="friend-avatar">{(friendNames[friendId] ?? "?").slice(0,1).toUpperCase()}</span>}<span className={`presence-dot ${online?"online":""}`} /><span className="friend-name-wrap"><strong>{friendNames[friendId] ?? "Аты көрсетілмеген"}</strong><small>{online?"Белсенді қазір":seen?`Соңғы рет ${new Date(seen).toLocaleString("kk-KZ")}`:"Белсенділігі белгісіз"}</small></span></div>
-                        <div className="friend-card-actions"><Button variant="secondary" onClick={()=>{setSelectedTaskFriends([friendId]);setModal(true);}}><Users/> Бірге тапсырма</Button></div>
+                        <div className="friend-card-actions"><Button variant="secondary" onClick={()=>{setSelectedTaskFriends([friendId]);setModal(true);}}><Users/> Бірге тапсырма</Button><Button variant="outline" className="remove-friend-button" onClick={async()=>{if(!window.confirm(`${friendNames[friendId] ?? "Осы дос"} достар тізімінен өшірілсін бе?`))return;const result=await db.rpc("remove_friend",{_friend:friendId});if(result.error)toast.error("Досты өшіру мүмкін болмады");else{toast.success("Дос тізімнен өшірілді");void loadSocialData();}}}><Trash2/> Досты өшіру</Button></div>
                       </article>;
                     })}
                     {!friendships.some(f=>f.status==="accepted")&&<p className="social-empty">Досыңды іздеп, бірге дамуды баста ♡</p>}
@@ -1259,7 +1261,7 @@ export function Workspace({
         </main>
       </div>
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent>
+        <DialogContent className={section === "/shared" ? "task-dialog" : undefined}>
           <DialogHeader>
             <DialogTitle>
               {section === "/habits"
@@ -1284,7 +1286,7 @@ export function Workspace({
               </label>
               <fieldset className="task-recipient-picker">
                 <legend>Кімдерге арналған? Бір немесе бірнеше дос таңда</legend>
-                {friendships.filter(friend=>friend.status==="accepted").map(friend=>{
+                {acceptedFriendships.map(friend=>{
                   const friendId=friend.requester_id===data.uid?friend.addressee_id:friend.requester_id;
                   return <label key={friend.id}><input type="checkbox" name="recipients" value={friendId} checked={selectedTaskFriends.includes(friendId)} onChange={event=>setSelectedTaskFriends(current=>event.target.checked?[...current,friendId]:current.filter(id=>id!==friendId))}/>{friendAvatars[friendId]?<img className="friend-avatar" src={friendAvatars[friendId]} alt=""/>:<span className="friend-avatar">{(friendNames[friendId]??"?").slice(0,1)}</span>}<span>{friendNames[friendId] ?? "Аты көрсетілмеген"}</span></label>;
                 })}

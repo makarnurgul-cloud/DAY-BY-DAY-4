@@ -346,6 +346,7 @@ export type Database = {
       create_shared_task_with_invites: { Args: { _description: string; _due_date: string | null; _recipients: string[]; _title: string }; Returns: string }
       get_task_invites: { Args: Record<PropertyKey, never>; Returns: { created_at: string; description: string; due_date: string | null; id: string; recipient_id: string; sender_id: string; status: string; task_id: string; title: string }[] }
       send_friend_request: { Args: { _recipient: string }; Returns: string }
+      remove_friend: { Args: { _friend: string }; Returns: undefined }
     }
     Enums: {
       app_role: "user" | "admin"
