@@ -72,6 +72,7 @@ export function Workspace({
   const [socialTab, setSocialTab] = useState<"friends" | "requests" | "invites">("friends");
   const [friendLastSeen, setFriendLastSeen] = useState<Record<string,string|null>>({});
   const [selectedTaskFriends, setSelectedTaskFriends] = useState<string[]>([]);
+  const [sharedTask, setSharedTask] = useState(true);
   const [taskView, setTaskView] = useState<"all" | "mine" | "friends">("all");
   const db = supabase as any;
   const today = localDate();
@@ -804,7 +805,7 @@ export function Workspace({
                     })}</div>}
                     <nav className="social-tabs" aria-label="Достар бөлімдері">
                       <button type="button" className={socialTab === "friends" ? "active" : ""} onClick={() => setSocialTab("friends")}><Users/> Достар <span>{acceptedFriendships.length}</span></button>
-                      <button type="button" className="social-tab-add" onClick={() => { setSelectedTaskFriends([]); setModal(true); }}><Plus/> Тапсырма қосу</button>
+                      <button type="button" className="social-tab-add" onClick={() => { setSelectedTaskFriends([]); setSharedTask(true); setModal(true); }}><Plus/> Тапсырма қосу</button>
                       <button type="button" className={socialTab === "requests" ? "active" : ""} onClick={() => setSocialTab("requests")}><Heart/> Сұраныстар <span>{friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").length}</span></button>
                       <button type="button" className={socialTab === "invites" ? "active" : ""} onClick={() => setSocialTab("invites")}><ArrowRight/> Тапсырма шақырулары <span>{taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").length}</span></button>
                     </nav>
@@ -815,7 +816,7 @@ export function Workspace({
                       const online=!!seen&&Date.now()-new Date(seen).getTime()<5*60_000;
                       return <article className="friend-card" key={f.id}>
                         <div className="friend-card-heading">{friendAvatars[friendId] ? <img className="friend-avatar" src={friendAvatars[friendId]} alt="" /> : <span className="friend-avatar">{(friendNames[friendId] ?? "?").slice(0,1).toUpperCase()}</span>}<span className={`presence-dot ${online?"online":""}`} /><span className="friend-name-wrap"><strong>{friendNames[friendId] ?? "Аты көрсетілмеген"}</strong><small>{online?"Белсенді қазір":seen?`Соңғы рет ${new Date(seen).toLocaleString("kk-KZ")}`:"Белсенділігі белгісіз"}</small></span></div>
-                        <div className="friend-card-actions"><Button variant="secondary" onClick={()=>{setSelectedTaskFriends([friendId]);setModal(true);}}><Users/> Бірге тапсырма</Button><Button variant="outline" className="remove-friend-button" onClick={async()=>{if(!window.confirm(`${friendNames[friendId] ?? "Осы дос"} достар тізімінен өшірілсін бе?`))return;const result=await db.rpc("remove_friend",{_friend:friendId});if(result.error)toast.error("Досты өшіру мүмкін болмады");else{toast.success("Дос тізімнен өшірілді");void loadSocialData();}}}><Trash2/> Досты өшіру</Button></div>
+                        <div className="friend-card-actions"><Button variant="secondary" onClick={()=>{setSelectedTaskFriends([friendId]);setSharedTask(true);setModal(true);}}><Users/> Бірге тапсырма</Button><Button variant="outline" className="remove-friend-button" onClick={async()=>{if(!window.confirm(`${friendNames[friendId] ?? "Осы дос"} достар тізімінен өшірілсін бе?`))return;const result=await db.rpc("remove_friend",{_friend:friendId});if(result.error)toast.error("Досты өшіру мүмкін болмады");else{toast.success("Дос тізімнен өшірілді");void loadSocialData();}}}><Trash2/> Досты өшіру</Button></div>
                       </article>;
                     })}
                     {!friendships.some(f=>f.status==="accepted")&&<p className="social-empty">Досыңды іздеп, бірге дамуды баста ♡</p>}
@@ -1268,35 +1269,38 @@ export function Workspace({
                 ? "Жаңа әдет"
                 : section === "/goals"
                   ? "Жаңа мақсат"
-                  : section === "/shared"
-                    ? "Доспен тапсырма қосу"
+                : section === "/shared"
+                    ? sharedTask ? "Доспен тапсырма қосу" : "Жеке тапсырма қосу"
                     : "Жаңа күнделік жазбасы"}
             </DialogTitle>
-            <DialogDescription>{section === "/shared" ? "Досыңмен бірге орындайтын тапсырманы жаса." : "Өзің үшін тағы бір қадам."}</DialogDescription>
+            <DialogDescription>{section === "/shared" ? sharedTask ? "Тапсырманың атауын, кімдермен орындайтыныңды және мерзімін көрсет." : "Өзіңе арналған жеке тапсырма жаса." : "Өзің үшін тағы бір қадам."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={create} className="auth-form">
             <label>
               {section === "/shared" ? "Тапсырма атауы" : "Атауы"}
-              <input name="title" placeholder="Ойыңды осында жаз..." required maxLength={200} />
+              <input name="title" placeholder={section === "/shared" ? "Мысалы: 20 минут кітап оқу" : "Ойыңды осында жаз..."} required maxLength={200} />
             </label>
             {section === "/shared" && <>
               <label>
                 Сипаттамасы
-                <textarea name="description" placeholder="Тапсырма туралы қысқаша..." maxLength={3000} />
+                <textarea name="description" placeholder="Мысалы: бүгін қай тарауды оқитыныңды жазың..." maxLength={3000} />
               </label>
-              <fieldset className="task-recipient-picker">
-                <legend>Кімдерге арналған? Бір немесе бірнеше дос таңда</legend>
-                {acceptedFriendships.map(friend=>{
+              <div className="task-type-picker" role="group" aria-label="Тапсырма түрі">
+                <button type="button" className={sharedTask ? "active" : ""} onClick={() => setSharedTask(true)}><Users/><span><strong>Достармен ортақ</strong><small>Таңдалған достарға тапсырма жіберіледі</small></span></button>
+                <button type="button" className={!sharedTask ? "active" : ""} onClick={() => setSharedTask(false)}><Heart/><span><strong>Жеке тапсырма</strong><small>Тапсырма тек өзіңе көрінеді</small></span></button>
+                <input type="hidden" name="is_shared" value={sharedTask ? "on" : ""} />
+              </div>
+              {sharedTask && <div className="task-recipient-picker">
+                <div className="task-recipient-heading"><strong>Кімдермен орындайсың?</strong><span>Бір немесе бірнеше дос таңда · {selectedTaskFriends.length} таңдалды</span></div>
+                <div className="task-recipient-list">{acceptedFriendships.map(friend=>{
                   const friendId=friend.requester_id===data.uid?friend.addressee_id:friend.requester_id;
                   return <label key={friend.id}><input type="checkbox" name="recipients" value={friendId} checked={selectedTaskFriends.includes(friendId)} onChange={event=>setSelectedTaskFriends(current=>event.target.checked?[...current,friendId]:current.filter(id=>id!==friendId))}/>{friendAvatars[friendId]?<img className="friend-avatar" src={friendAvatars[friendId]} alt=""/>:<span className="friend-avatar">{(friendNames[friendId]??"?").slice(0,1)}</span>}<span>{friendNames[friendId] ?? "Аты көрсетілмеген"}</span></label>;
-                })}
-                {!friendships.some(friend=>friend.status==="accepted")&&<p>Алдымен никнейн арқылы дос қос.</p>}
-              </fieldset>
+                })}{!acceptedFriendships.length&&<p>Алдымен никнейм арқылы дос қос.</p>}</div>
+              </div>}
               <label>
                 Орындау мерзімі
                 <input type="date" name="due_date" min={today} />
               </label>
-              <label className="task-visibility"><input type="checkbox" name="is_shared" defaultChecked /> Достармен ортақ тапсырма (белгі қойылмаса — жеке)</label>
             </>}
             {(section === "/diary" || section === "/dashboard") && (
               <label>

@@ -1961,14 +1961,30 @@
   border: 1px solid #efd5e0;
   border-radius: 15px;
 }
-.task-recipient-picker legend {
+.task-recipient-heading {
   display: block;
-  max-width: 100%;
-  padding-inline: 5px;
+  width: 100%;
+  min-width: 0;
   color: #70475a;
   font-size: 13px;
   font-weight: 650;
-  white-space: normal;
+}
+.task-recipient-heading strong,
+.task-recipient-heading span {
+  display: block;
+}
+.task-recipient-heading span {
+  margin-top: 4px;
+  color: #927786;
+  font-size: 12px;
+  font-weight: 400;
+}
+.task-recipient-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
 }
 .task-recipient-picker label {
   display: flex;
@@ -1976,9 +1992,13 @@
   min-width: 0;
   align-items: center;
   gap: 9px;
-  padding: 6px 2px;
+  padding: 8px;
+  border: 1px solid #f1dce5;
+  border-radius: 13px;
+  background: #fff;
   color: #573846;
   white-space: normal;
+  cursor: pointer;
 }
 .task-recipient-picker input {
   width: 17px;
@@ -2011,6 +2031,48 @@
   width: 100%;
   min-width: 0;
 }
+.task-dialog .auth-form > label > textarea {
+  min-height: 100px;
+}
+.task-type-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.task-type-picker > button {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #efd5e0;
+  border-radius: 15px;
+  background: #fff;
+  color: #70475a;
+  text-align: left;
+  cursor: pointer;
+}
+.task-type-picker > button.active {
+  border-color: #bd6689;
+  background: #fff0f6;
+  box-shadow: 0 0 0 2px rgb(189 102 137 / 10%);
+}
+.task-type-picker > button > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: #bd6689;
+}
+.task-type-picker > button > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.task-type-picker small {
+  color: #927786;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .friend-card-actions {
   flex-wrap: wrap;
 }
@@ -2024,6 +2086,13 @@
 .friend-card-actions > .remove-friend-button svg {
   width: 16px;
   height: 16px;
+}
+.task-visibility {
+  justify-content: flex-start;
+}
+.task-visibility input {
+  flex: none;
+  margin: 0;
 }
 .task-recipient-picker p {
   margin: 0;
@@ -2104,6 +2173,9 @@
     grid-column: 2;
     max-width: none;
     text-align: left;
+  }
+  .task-type-picker {
+    grid-template-columns: 1fr;
   }
   .shared-page .entry-card {
     grid-template-columns: minmax(0, 1fr);
