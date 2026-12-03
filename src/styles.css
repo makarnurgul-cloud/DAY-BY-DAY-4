@@ -1773,6 +1773,214 @@
 .task-history-row time {
   text-align: right;
 }
+.social-panel-heading,
+.social-panel-heading h2,
+.shared-tasks-heading,
+.shared-tasks-heading h2 {
+  display: flex;
+  align-items: center;
+}
+.social-panel-heading h2,
+.shared-tasks-heading h2 {
+  gap: 10px;
+  margin: 0 0 18px;
+  color: #573846;
+  font: 600 24px var(--font-editorial);
+}
+.social-panel-heading h2 svg,
+.shared-tasks-heading h2 svg {
+  width: 22px;
+  color: #bd6689;
+}
+.social-panel-heading h2 span {
+  color: #927786;
+  font: 500 15px var(--font-sans);
+}
+.social-tabs button.social-tab-add {
+  background: #bd6689;
+  color: #fff;
+}
+.friend-search-result > strong {
+  flex: 1;
+  color: #573846;
+}
+.friend-search-result .friend-avatar,
+.task-recipient-picker .friend-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+}
+.presence-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  margin-left: -18px;
+  align-self: end;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #aeb2b0;
+}
+.presence-dot.online {
+  background: #47b879;
+}
+.friend-card {
+  min-height: 0;
+}
+.friend-card-heading {
+  gap: 12px;
+}
+.friend-card-actions > button:first-child {
+  min-height: 42px;
+}
+.social-request-list h3 {
+  margin: 22px 0 10px;
+  color: #70475a;
+  font-size: 16px;
+}
+.activity-feed {
+  display: grid;
+  gap: 0;
+  padding: 24px;
+  border: 1px solid #f1dce5;
+  border-radius: 26px;
+  background: rgb(255 255 255 / 88%);
+}
+.activity-feed h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: #573846;
+  font: 600 22px var(--font-editorial);
+}
+.activity-feed h2 svg {
+  width: 22px;
+  color: #bd6689;
+}
+.activity-feed-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #f4e4eb;
+}
+.activity-feed-row .friend-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+.activity-feed-row > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: #573846;
+}
+.activity-feed-row small,
+.activity-feed-row time {
+  color: #927786;
+  font-size: 12px;
+}
+.activity-feed-row time {
+  max-width: 105px;
+  text-align: right;
+}
+.shared-tasks-section {
+  margin-top: 30px;
+}
+.shared-tasks-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+.shared-tasks-heading h2 {
+  margin-bottom: 4px;
+}
+.shared-tasks-heading p {
+  margin: 0;
+  color: #927786;
+}
+.task-filter-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #f1dce5;
+  border-radius: 15px;
+  background: #fffafd;
+}
+.task-filter-tabs button {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #80566b;
+  font: inherit;
+  cursor: pointer;
+}
+.task-filter-tabs button.active {
+  background: #bd6689;
+  color: #fff;
+}
+.shared-page .diary-grid {
+  grid-template-columns: 1fr;
+}
+.shared-page .entry-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 18px;
+}
+.shared-page .entry-card h3,
+.shared-page .entry-card .entry-date,
+.shared-page .entry-card .task-meta,
+.shared-page .entry-card .shared-task-description,
+.shared-page .entry-card .shared-task-due,
+.shared-page .entry-card .task-recipients,
+.shared-page .entry-card > p,
+.shared-page .entry-card .shared-task-completion {
+  grid-column: 1;
+}
+.shared-page .entry-card > button:not(.task-actions button) {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+.task-meta,
+.task-recipients {
+  color: #927786;
+  font-size: 13px;
+}
+.task-recipient-picker {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #efd5e0;
+  border-radius: 15px;
+}
+.task-recipient-picker legend {
+  padding-inline: 5px;
+  color: #70475a;
+  font-size: 13px;
+  font-weight: 650;
+}
+.task-recipient-picker label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 2px;
+  color: #573846;
+}
+.task-recipient-picker input {
+  width: 17px;
+  height: 17px;
+  accent-color: #bd6689;
+}
+.task-recipient-picker p {
+  margin: 0;
+  color: #927786;
+  font-size: 13px;
+}
 @media (max-width: 1000px) {
   .shared-overview-grid {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -1792,6 +2000,9 @@
   .shared-overview-grid,
   .friends-invite-banner {
     grid-template-columns: 1fr;
+  }
+  .activity-feed {
+    order: 1;
   }
   .together-panel {
     order: -1;
@@ -1827,6 +2038,30 @@
   }
   .friends-code-row button:not([data-variant="outline"]) {
     flex: 1;
+  }
+  .task-filter-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .task-filter-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .activity-feed-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .activity-feed-row time {
+    grid-column: 2;
+    max-width: none;
+    text-align: left;
+  }
+  .shared-page .entry-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shared-page .entry-card > button:not(.task-actions button) {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 .week-section {
