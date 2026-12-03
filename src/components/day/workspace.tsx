@@ -354,14 +354,16 @@ export function Workspace({
       if (section === "/shared") void loadSocialData();
     }
   }
-  async function saveGoalProgress(id: string, progress: number) {
+  async function saveGoalProgress(id: string, progress: number, date = today) {
     return mutate(async () => {
-      const updated = await supabase.from("goals").update({ progress }).eq("id", id);
-      if (updated.error) return updated;
+      if (date === today) {
+        const updated = await supabase.from("goals").update({ progress }).eq("id", id);
+        if (updated.error) return updated;
+      }
       return supabase
         .from("goal_progress_logs")
         .upsert(
-          { goal_id: id, user_id: data.uid, log_date: today, progress },
+          { goal_id: id, user_id: data.uid, log_date: date, progress },
           { onConflict: "goal_id,log_date" },
         );
     });
@@ -372,6 +374,14 @@ export function Workspace({
       log
         ? supabase.from("habit_logs").delete().eq("id", log.id)
         : supabase.from("habit_logs").insert({ user_id: data.uid, habit_id: id, log_date: today }),
+    );
+  }
+  async function toggleHabitOnDate(id: string, date: string) {
+    const log = data.logs.find((entry) => entry.habit_id === id && entry.log_date === date);
+    await mutate(() =>
+      log
+        ? supabase.from("habit_logs").delete().eq("id", log.id)
+        : supabase.from("habit_logs").insert({ user_id: data.uid, habit_id: id, log_date: date }),
     );
   }
   async function saveMood() {
@@ -715,20 +725,16 @@ export function Workspace({
                           </Button>
                         </div>
                         <h3>{g.title}</h3>
-                        <label className="goal-label">
-                          Прогресс <strong>{g.progress}%</strong>
+                        <label className="goal-complete-toggle">
                           <input
-                            aria-label={`${g.title} прогресс`}
-                            type="range"
-                            min={0}
-                            max={100}
-                            step={10}
-                            value={g.progress}
+                            type="checkbox"
+                            checked={g.progress === 100}
                             disabled={busy}
-                            onChange={(e) => {
-                              void saveGoalProgress(g.id, Number(e.target.value));
-                            }}
+                            onChange={(e) => void saveGoalProgress(g.id, e.target.checked ? 100 : 0)}
                           />
+                          <span className="goal-checkbox"><Check/></span>
+                          <span>{g.progress === 100 ? "Мақсат орындалды" : "Орындалды деп белгілеу"}</span>
+                          <strong>{g.progress}%</strong>
                         </label>
                         {g.progress === 100 && <span className="form-success">Орындалды ♡</span>}
                       </article>
@@ -1186,12 +1192,12 @@ export function Workspace({
                             {selectedHabits.map((h) => {
                               const done = selectedLogs.some((log) => log.habit_id === h.id);
                               return (
-                                <div className="habit-row" key={h.id}>
+                                <label className="history-check-row" key={h.id}>
+                                  <input type="checkbox" checked={done} disabled={busy} onChange={() => void toggleHabitOnDate(h.id, selectedDay)} />
+                                  <span className="goal-checkbox"><Check/></span>
                                   <span>{h.title}</span>
-                                  <strong className={done ? "form-success" : ""}>
-                                    {done ? "Орындалды" : "Орындалмады"}
-                                  </strong>
-                                </div>
+                                  <strong className={done ? "form-success" : ""}>{done ? "Орындалды" : "Орындалмады"}</strong>
+                                </label>
                               );
                             })}
                           </div>
@@ -1208,18 +1214,12 @@ export function Workspace({
                             {dayGoals.map((g) => {
                               const snapshot = goalProgressAt(g.id, selectedDay);
                               return (
-                                <div className="goal-history-row" key={g.id}>
+                                <label className="history-check-row" key={g.id}>
+                                  <input type="checkbox" checked={snapshot?.progress === 100} disabled={busy} onChange={(event) => void saveGoalProgress(g.id, event.target.checked ? 100 : 0, selectedDay)} />
+                                  <span className="goal-checkbox"><Check/></span>
                                   <span>{g.title}</span>
-                                  {snapshot ? (
-                                    <strong>
-                                      {snapshot.progress === 100
-                                        ? "Орындалды"
-                                        : `${snapshot.progress}%`}
-                                    </strong>
-                                  ) : (
-                                    <small>Прогресс белгіленбеген</small>
-                                  )}
-                                </div>
+                                  <strong className={snapshot?.progress === 100 ? "form-success" : ""}>{snapshot?.progress === 100 ? "Орындалды" : "Орындалмады"}</strong>
+                                </label>
                               );
                             })}
                           </div>

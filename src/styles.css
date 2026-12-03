@@ -874,6 +874,71 @@
   margin-top: 20px;
   accent-color: var(--primary);
 }
+.goal-complete-toggle,
+.history-check-row {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+}
+.goal-complete-toggle {
+  margin: 24px 0 10px;
+  padding: 14px;
+  border: 1px solid #f1dce5;
+  border-radius: 15px;
+  background: #fffafd;
+  color: #70475a;
+}
+.goal-complete-toggle > input,
+.history-check-row > input {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.goal-checkbox {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid #d9b6c4;
+  border-radius: 6px;
+  background: #fff;
+  color: transparent;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.goal-checkbox svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.goal-complete-toggle input:checked + .goal-checkbox,
+.history-check-row input:checked + .goal-checkbox {
+  border-color: #bd6689;
+  background: #bd6689;
+  color: #fff;
+}
+.goal-complete-toggle input:focus-visible + .goal-checkbox,
+.history-check-row input:focus-visible + .goal-checkbox {
+  outline: 3px solid rgb(189 102 137 / 28%);
+  outline-offset: 2px;
+}
+.goal-complete-toggle input:disabled,
+.history-check-row input:disabled {
+  cursor: wait;
+}
+.goal-complete-toggle > span:last-of-type {
+  min-width: 0;
+}
+.goal-complete-toggle > strong {
+  margin-left: auto;
+  color: #a44870;
+}
 .mood-section {
   max-width: 620px;
 }
@@ -2394,6 +2459,21 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
+}
+.history-check-row {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 13px;
+}
+.history-check-row > span:nth-of-type(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.history-check-row > strong {
+  flex: none;
+  font-size: 12px;
+  text-align: right;
 }
 .goal-history-row small {
   color: var(--muted-foreground);
