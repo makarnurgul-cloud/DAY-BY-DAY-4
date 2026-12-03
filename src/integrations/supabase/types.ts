@@ -195,19 +195,25 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           display_name: string
           id: string
+          invite_code: string
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           display_name?: string
           id: string
+          invite_code?: string
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           display_name?: string
           id?: string
+          invite_code?: string
         }
         Relationships: []
       }
@@ -223,6 +229,8 @@ export type Database = {
         }
         Insert: {
           completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
           id?: string
           task_id: string
@@ -230,6 +238,8 @@ export type Database = {
         }
         Update: {
           completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
           id?: string
           task_id?: string
@@ -258,6 +268,8 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           created_at: string
+          description: string
+          due_date: string | null
           id: string
           invite_code: string
           is_shared: boolean
@@ -269,6 +281,8 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
+          description?: string
+          due_date?: string | null
           id?: string
           invite_code?: string
           is_shared?: boolean
@@ -280,6 +294,8 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
+          description?: string
+          due_date?: string | null
           id?: string
           invite_code?: string
           is_shared?: boolean
@@ -328,6 +344,12 @@ export type Database = {
         Returns: boolean
       }
       join_shared_task: { Args: { _code: string }; Returns: string }
+      search_friends: { Args: { _query: string }; Returns: { avatar_url: string | null; display_name: string; id: string }[] }
+      get_social_profiles: { Args: { _ids: string[] }; Returns: { avatar_url: string | null; display_name: string; id: string }[] }
+      send_friend_request_by_code: { Args: { _code: string }; Returns: string }
+      create_shared_task_with_invites: { Args: { _description: string; _due_date: string | null; _recipients: string[]; _title: string }; Returns: string }
+      get_task_invites: { Args: Record<PropertyKey, never>; Returns: { created_at: string; description: string; due_date: string | null; id: string; recipient_id: string; sender_id: string; status: string; task_id: string; title: string }[] }
+      send_friend_request: { Args: { _recipient: string }; Returns: string }
     }
     Enums: {
       app_role: "user" | "admin"
