@@ -69,6 +69,7 @@ export function Workspace({
   const [taskInvites, setTaskInvites] = useState<any[]>([]);
   const [friendNames, setFriendNames] = useState<Record<string,string>>({});
   const [selectedFriendStats, setSelectedFriendStats] = useState<string | null>(null);
+  const [socialTab, setSocialTab] = useState<"friends" | "requests" | "invites">("friends");
   const db = supabase as any;
   const today = localDate();
   const loadSocialData = async () => {
@@ -701,26 +702,29 @@ export function Workspace({
                 <div className="shared-page">
                   <div className="shared-overview-grid">
                   <section className="social-panel">
-                    <h2>Достар</h2>
-                    <form onSubmit={async (e) => { e.preventDefault(); const result = await db.rpc("search_friends", { _query: friendQuery }); if (result.error) { toast.error("Досты іздеу үшін Supabase SQL жаңартуын іске қос."); return; } setFriendResults(result.data ?? []); }}>
-                      <input value={friendQuery} onChange={e => setFriendQuery(e.target.value)} placeholder="Досыңның атын ізде" />
-                      <Button type="submit"><Search /> Іздеу</Button>
+                    <form className="friends-search" onSubmit={async (e) => { e.preventDefault(); const result = await db.rpc("search_friends", { _query: friendQuery }); if (result.error) { toast.error("Досты іздеу үшін Supabase SQL жаңартуын іске қос."); return; } setFriendResults(result.data ?? []); }}>
+                      <Search />
+                      <input value={friendQuery} onChange={e => setFriendQuery(e.target.value)} placeholder="Досыңды іздеу..." />
+                      <Button type="submit">Іздеу</Button>
                     </form>
-                    {friendResults.map(person => <div className="social-row" key={person.id}><span>{person.display_name}</span><Button onClick={async()=>{const r=await db.rpc("send_friend_request",{_recipient:person.id});if(r.error)toast.error("Сұраныс жіберілмеді");else {toast.success("Достық сұранысы жіберілді");void loadSocialData();}}}>Достық сұранысын жіберу</Button></div>)}
-                    <h3>Кіріс сұраныстар</h3>
-                    {friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").map(f=><div className="social-row" key={f.id}><span>{friendNames[f.requester_id] ?? "Дос"}</span><Button onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:true});void loadSocialData();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
-                    <h3>Достар тізімі</h3>
-                    <div className="friend-cards">
+                    {friendResults.length > 0 && <div className="friend-search-results">{friendResults.map(person => <div className="social-row" key={person.id}><span>{person.display_name}</span><Button onClick={async()=>{const r=await db.rpc("send_friend_request",{_recipient:person.id});if(r.error)toast.error("Сұраныс жіберілмеді");else {toast.success("Достық сұранысы жіберілді");setFriendResults([]);void loadSocialData();}}}>Достық сұранысын жіберу</Button></div>)}</div>}
+                    <nav className="social-tabs" aria-label="Достар бөлімдері">
+                      <button type="button" className={socialTab === "friends" ? "active" : ""} onClick={() => setSocialTab("friends")}><Users/> Достар <span>{friendships.filter(f=>f.status==="accepted").length}</span></button>
+                      <button type="button" className={socialTab === "requests" ? "active" : ""} onClick={() => setSocialTab("requests")}><Heart/> Сұраныстар <span>{friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").length}</span></button>
+                      <button type="button" className={socialTab === "invites" ? "active" : ""} onClick={() => setSocialTab("invites")}><ArrowRight/> Шақырулар</button>
+                    </nav>
+                    {socialTab === "friends" && <div className="friend-cards">
                     {friendships.filter(f=>f.status==="accepted").map(f=>{
                       const friendId=f.requester_id===data.uid?f.addressee_id:f.requester_id;
                       const sharedTasks=data.tasks.filter(t=>t.user_id===friendId||data.members.some(m=>m.task_id===t.id&&m.user_id===friendId));
                       const completedCount=sharedTasks.filter(t=>t.user_id===friendId?t.completed:data.members.some(m=>m.task_id===t.id&&m.user_id===friendId&&m.completed)).length;
                       const friendDone=sharedTasks.filter(t=>t.user_id===friendId?t.completed:data.members.some(m=>m.task_id===t.id&&m.user_id===friendId&&m.completed));
+                      const progress=sharedTasks.length?Math.round(completedCount/sharedTasks.length*100):0;
                       return <article className="friend-card" key={f.id}>
-                        <div className="friend-card-heading"><Users/><strong>{friendNames[friendId] ?? "Дос"}</strong></div>
-                        <p>Ортақ тапсырмалар: {sharedTasks.length} <b>{sharedTasks.length?Math.round(completedCount/sharedTasks.length*100):0}%</b></p>
-                        <progress value={completedCount} max={Math.max(sharedTasks.length,1)}/>
-                        <Button variant="outline" onClick={()=>setSelectedFriendStats(selectedFriendStats===friendId?null:friendId)}><ChartNoAxesCombined/> Статистика</Button>
+                        <div className="friend-card-heading"><span className="friend-avatar">{(friendNames[friendId] ?? "Д").slice(0,1).toUpperCase()}</span><span className="friend-name-wrap"><strong>{friendNames[friendId] ?? "Дос"}</strong><small>Бірге дамимыз!</small></span><span className="friend-more">•••</span></div>
+                        <p>Ортақ тапсырмалар: {sharedTasks.length} <b>{progress}%</b></p>
+                        <progress value={progress} max={100}/>
+                        <div className="friend-card-actions"><Button variant="secondary" onClick={async()=>{const friendTask=sharedTasks.find(t=>t.user_id===friendId&&t.is_shared!==false&&data.members.some(m=>m.task_id===t.id&&m.user_id===data.uid));if(!friendTask){toast.error("Орындауға ортақ тапсырма жоқ.");return;}const mine=data.members.find(m=>m.task_id===friendTask.id&&m.user_id===data.uid);const r=await db.rpc("complete_shared_task",{_task:friendTask.id,_completed:!mine?.completed});if(r.error)toast.error("Тапсырма күйін өзгерту мүмкін болмады");else {toast.success(mine?.completed?"Белгі қайта алынды":"Тапсырма орындалды деп белгіленді");void refresh();}}}><Check/> Орындадым деп белгілеу</Button><Button variant="outline" className="friend-stats-button" aria-label="Дос статистикасы" onClick={()=>setSelectedFriendStats(selectedFriendStats===friendId?null:friendId)}><ChartNoAxesCombined/></Button></div>
                         {selectedFriendStats===friendId&&<div className="friend-stats-detail">
                           <strong>{friendNames[friendId] ?? "Дос"}: {completedCount} тапсырма орындалды</strong>
                           {friendDone.length?friendDone.map(t=>{
@@ -731,18 +735,33 @@ export function Workspace({
                         </div>}
                       </article>;
                     })}
-                    </div>
-                    <h3>Тапсырма шақырулары</h3>
-                    {taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").map(i=><div className="social-row" key={i.id}><span>{friendNames[i.sender_id] ?? "Дос"} шақырды</span><Button onClick={async()=>{const r=await db.rpc("respond_task_invite",{_id:i.id,_accept:true});if(r.error)toast.error("Шақыру қабылданбады");void loadSocialData();void refresh();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_task_invite",{_id:i.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
+                    {!friendships.some(f=>f.status==="accepted")&&<p className="social-empty">Досыңды іздеп, бірге дамуды баста ♡</p>}
+                    </div>}
+                    {socialTab === "requests" && <div className="social-request-list">
+                      {friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").map(f=><div className="social-row" key={f.id}><span>{friendNames[f.requester_id] ?? "Дос"}</span><Button onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:true});void loadSocialData();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
+                      {!friendships.some(f=>f.addressee_id===data.uid&&f.status==="pending")&&<p className="social-empty">Әзірге жаңа сұраныс жоқ.</p>}
+                    </div>}
+                    {socialTab === "invites" && <div className="social-request-list">
+                      {taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").map(i=><div className="social-row" key={i.id}><span>{friendNames[i.sender_id] ?? "Дос"} ортақ тапсырмаға шақырды</span><Button onClick={async()=>{const r=await db.rpc("respond_task_invite",{_id:i.id,_accept:true});if(r.error)toast.error("Шақыру қабылданбады");void loadSocialData();void refresh();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_task_invite",{_id:i.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
+                      {!taskInvites.some(i=>i.recipient_id===data.uid&&i.status==="pending")&&<p className="social-empty">Әзірге тапсырма шақыруы жоқ.</p>}
+                    </div>}
                   </section>
                   <aside className="together-panel">
-                    <h2>♡ Бірге даму</h2>
+                    <h2><Heart/> Бірге даму</h2>
                     <div className="together-metric"><span>🔥</span><div><strong>{data.members.filter(m=>m.completed).length} күн</strong><small>Бірге орындалған қадамдар</small></div></div>
                     <div className="together-metric"><span>🏆</span><div><strong>{data.tasks.filter(t=>t.completed).length + data.members.filter(m=>m.completed).length}</strong><small>Орындалған тапсырма</small></div></div>
                     <h3>Ортақ мақсат</h3><p>Бір-біріңе тапсырма беріп, орындалуын бақыла.</p>
                     <div className="together-highlight"><ChartNoAxesCombined/><span><b>Достың белсенділігі</b><small>{data.members.filter(m=>m.completed).length} тапсырма орындалды</small></span><span>›</span></div>
                   </aside>
                   </div>
+                  <section className="friends-invite-banner">
+                    <div className="friends-invite-code">
+                      <h3><span>↗</span> Шақыру коды</h3>
+                      <p>Ортақ тапсырмаға қосу үшін досыңа кодты жібер</p>
+                      <div className="friends-code-row"><code>{data.tasks.find(t=>t.user_id===data.uid&&t.is_shared!==false)?.invite_code ?? "Алдымен ортақ тапсырма қос"}</code><Button variant="outline" aria-label="Шақыру кодын көшіру" onClick={async()=>{const code=data.tasks.find(t=>t.user_id===data.uid&&t.is_shared!==false)?.invite_code;if(!code){toast.error("Алдымен ортақ тапсырма қос.");return;}try{await navigator.clipboard.writeText(code);toast.success("Шақыру коды көшірілді");}catch{toast.error("Кодты көшіру мүмкін болмады");}}}><Copy/></Button><Button onClick={async()=>{const code=data.tasks.find(t=>t.user_id===data.uid&&t.is_shared!==false)?.invite_code;if(!code){toast.error("Алдымен ортақ тапсырма қос.");return;}try{await navigator.share({title:"Day by day",text:"Ортақ тапсырмама қосылу коды: "+code});}catch{try{await navigator.clipboard.writeText(code);toast.success("Шақыру коды көшірілді");}catch{toast.error("Бөлісу мүмкін болмады");}}}}><ArrowRight/> Сілтеме жіберу</Button></div>
+                    </div>
+                    <div className="friends-invite-note"><span>♡</span><em>Бірге — әрқашан<br/>жақсы ♡</em></div>
+                  </section>
                   <form
                     className="invite-form"
                     onSubmit={async (e) => {
@@ -755,7 +774,7 @@ export function Workspace({
                       if (ok) input.reset();
                     }}
                   >
-                    <label htmlFor="invite">Досыңның шақыру коды</label>
+                    <label htmlFor="invite">Ортақ тапсырмаға қосылу коды</label>
                     <div>
                       <input id="invite" name="code" required placeholder="Шақыру кодын енгіз" />
                       <Button variant="outline" disabled={busy}>
