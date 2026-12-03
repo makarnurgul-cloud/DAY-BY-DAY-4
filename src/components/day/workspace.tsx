@@ -68,6 +68,7 @@ export function Workspace({
   const [friendships, setFriendships] = useState<any[]>([]);
   const [taskInvites, setTaskInvites] = useState<any[]>([]);
   const [friendNames, setFriendNames] = useState<Record<string,string>>({});
+  const [selectedFriendStats, setSelectedFriendStats] = useState<string | null>(null);
   const db = supabase as any;
   const today = localDate();
   const loadSocialData = async () => {
@@ -708,7 +709,28 @@ export function Workspace({
                     <h3>Кіріс сұраныстар</h3>
                     {friendships.filter(f=>f.addressee_id===data.uid&&f.status==="pending").map(f=><div className="social-row" key={f.id}><span>{friendNames[f.requester_id] ?? "Дос"}</span><Button onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:true});void loadSocialData();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_friend_request",{_id:f.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
                     <h3>Достар тізімі</h3>
-                    {friendships.filter(f=>f.status==="accepted").map(f=><div className="social-row" key={f.id}><span>{friendNames[f.requester_id===data.uid?f.addressee_id:f.requester_id] ?? "Дос"}</span></div>)}
+                    <div className="friend-cards">
+                    {friendships.filter(f=>f.status==="accepted").map(f=>{
+                      const friendId=f.requester_id===data.uid?f.addressee_id:f.requester_id;
+                      const sharedTasks=data.tasks.filter(t=>t.user_id===friendId||data.members.some(m=>m.task_id===t.id&&m.user_id===friendId));
+                      const completedCount=sharedTasks.filter(t=>t.user_id===friendId?t.completed:data.members.some(m=>m.task_id===t.id&&m.user_id===friendId&&m.completed)).length;
+                      const friendDone=sharedTasks.filter(t=>t.user_id===friendId?t.completed:data.members.some(m=>m.task_id===t.id&&m.user_id===friendId&&m.completed));
+                      return <article className="friend-card" key={f.id}>
+                        <div className="friend-card-heading"><Users/><strong>{friendNames[friendId] ?? "Дос"}</strong></div>
+                        <p>Ортақ тапсырмалар: {sharedTasks.length} <b>{sharedTasks.length?Math.round(completedCount/sharedTasks.length*100):0}%</b></p>
+                        <progress value={completedCount} max={Math.max(sharedTasks.length,1)}/>
+                        <Button variant="outline" onClick={()=>setSelectedFriendStats(selectedFriendStats===friendId?null:friendId)}><ChartNoAxesCombined/> Статистика</Button>
+                        {selectedFriendStats===friendId&&<div className="friend-stats-detail">
+                          <strong>{friendNames[friendId] ?? "Дос"}: {completedCount} тапсырма орындалды</strong>
+                          {friendDone.length?friendDone.map(t=>{
+                            const memberLog=data.members.find(m=>m.task_id===t.id&&m.user_id===friendId);
+                            const doneAt=t.user_id===friendId?t.completed_at:memberLog?.completed_at;
+                            return <div className="friend-done-row" key={t.id}><span>{t.title}</span><small>{doneAt?new Date(doneAt).toLocaleDateString("kk-KZ"):"Күні белгісіз"}</small></div>;
+                          }):<p>Әзірге орындалған ортақ тапсырма жоқ.</p>}
+                        </div>}
+                      </article>;
+                    })}
+                    </div>
                     <h3>Тапсырма шақырулары</h3>
                     {taskInvites.filter(i=>i.recipient_id===data.uid&&i.status==="pending").map(i=><div className="social-row" key={i.id}><span>{friendNames[i.sender_id] ?? "Дос"} шақырды</span><Button onClick={async()=>{const r=await db.rpc("respond_task_invite",{_id:i.id,_accept:true});if(r.error)toast.error("Шақыру қабылданбады");void loadSocialData();void refresh();}}>Қабылдау</Button><Button variant="outline" onClick={async()=>{await db.rpc("respond_task_invite",{_id:i.id,_accept:false});void loadSocialData();}}>Бас тарту</Button></div>)}
                   </section>

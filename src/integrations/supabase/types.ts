@@ -214,6 +214,8 @@ export type Database = {
       shared_task_members: {
         Row: {
           completed: boolean
+          completed_at: string | null
+          completed_by: string | null
           created_at: string
           id: string
           task_id: string

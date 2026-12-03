@@ -1026,6 +1026,62 @@
 .social-row > span {
   flex: 1 1 140px;
 }
+.friend-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 12px 0 20px;
+}
+.friend-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #f0d8e3;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff, #fff7fa);
+}
+.friend-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a95779;
+}
+.friend-card > p {
+  margin: 0;
+  color: #795969;
+  font-size: 13px;
+}
+.friend-card > p b {
+  float: right;
+  color: #573846;
+}
+.friend-card progress {
+  width: 100%;
+  accent-color: #b65f83;
+}
+.friend-card > button {
+  justify-self: start;
+  border-radius: 12px;
+}
+.friend-stats-detail {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f0dce5;
+  color: #70475a;
+  font-size: 13px;
+}
+.friend-done-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f7e8ee;
+}
+.friend-done-row small {
+  flex: none;
+  color: #927786;
+}
 .task-visibility {
   display: flex;
   align-items: center;
