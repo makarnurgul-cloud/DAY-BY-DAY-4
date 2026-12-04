@@ -180,7 +180,8 @@ export function Workspace({
   };
   const selectedLogs = data.logs.filter((x) => x.log_date === selectedDay);
   const selectedHabits = data.habits.filter((h) => h.created_at.slice(0, 10) <= selectedDay);
-  const dayGoals = data.goals.filter((g) => g.goal_date === selectedDay);
+  // A goal remains available in history on every day after it was created.
+  const dayGoals = data.goals.filter((g) => g.goal_date <= selectedDay);
   const goalProgressAt = (goalId: string, date: string) =>
     data.goalProgress.find((x) => x.goal_id === goalId && x.log_date === date);
   const selectedGoalsDone = dayGoals.filter(
