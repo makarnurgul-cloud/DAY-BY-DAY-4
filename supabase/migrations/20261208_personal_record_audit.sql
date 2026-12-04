@@ -1,4 +1,38 @@
 -- Keep actor and timestamp data for personal entries and completion events.
+-- Restore the goal history table if it was accidentally removed. This recreates
+-- only the missing table and never drops goals or other user data.
+CREATE TABLE IF NOT EXISTS public.goal_progress_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  goal_id uuid NOT NULL REFERENCES public.goals(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  log_date date NOT NULL DEFAULT CURRENT_DATE,
+  progress integer NOT NULL CHECK (progress BETWEEN 0 AND 100),
+  completed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  completed_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  UNIQUE (goal_id, log_date)
+);
+GRANT SELECT, INSERT, UPDATE ON public.goal_progress_logs TO authenticated;
+GRANT ALL ON public.goal_progress_logs TO service_role;
+ALTER TABLE public.goal_progress_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS goal_progress_read ON public.goal_progress_logs;
+CREATE POLICY goal_progress_read ON public.goal_progress_logs FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR public.has_role(auth.uid(), 'admin'));
+DROP POLICY IF EXISTS goal_progress_insert ON public.goal_progress_logs;
+CREATE POLICY goal_progress_insert ON public.goal_progress_logs FOR INSERT TO authenticated
+  WITH CHECK (user_id = auth.uid() AND EXISTS (
+    SELECT 1 FROM public.goals WHERE id = goal_id AND user_id = auth.uid()
+  ));
+DROP POLICY IF EXISTS goal_progress_update ON public.goal_progress_logs;
+CREATE POLICY goal_progress_update ON public.goal_progress_logs FOR UPDATE TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid() AND EXISTS (
+    SELECT 1 FROM public.goals WHERE id = goal_id AND user_id = auth.uid()
+  ));
+CREATE INDEX IF NOT EXISTS goal_progress_owner_date
+  ON public.goal_progress_logs(user_id, log_date);
+
 ALTER TABLE public.diary_entries
   ADD COLUMN IF NOT EXISTS updated_at timestamptz,
   ADD COLUMN IF NOT EXISTS updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL;
