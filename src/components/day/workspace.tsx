@@ -78,6 +78,12 @@ export function Workspace({
   const [taskView, setTaskView] = useState<"all" | "mine" | "friends">("all");
   const db = supabase as any;
   const today = localDate();
+  const auditTime = (value?: string | null) =>
+    value
+      ? new Date(value).toLocaleString("kk-KZ", { dateStyle: "short", timeStyle: "short" })
+      : "уақыты бұрын сақталмаған";
+  const auditName = (userId?: string | null) =>
+    userId === data.uid ? data.profile.display_name || "Мен" : "Аты көрсетілмеген";
   const acceptedFriendships = [...new Map(friendships
     .filter((friend) => friend.status === "accepted")
     .map((friend) => [friend.requester_id === data.uid ? friend.addressee_id : friend.requester_id, friend])).values()];
@@ -276,9 +282,14 @@ export function Workspace({
       toast.success("Сақталды ♡");
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error ?? "");
+      const message =
+        error instanceof Error
+          ? error.message
+          : `${String((error as { code?: unknown })?.code ?? "")} ${String((error as { message?: unknown })?.message ?? error ?? "")}`;
       if (message.includes("complete_shared_task") || message.includes("PGRST202")) {
         toast.error("Supabase-та тапсырманы сақтау функциясы орнатылмаған. SQL миграциясын іске қосу керек.");
+      } else if (message.includes("save_goal_progress")) {
+        toast.error("Мақсат прогресін сақтау үшін Supabase миграциясын іске қосу керек.");
       } else {
         toast.error("Сақтау мүмкін болмады. Қайта көріңіз.");
       }
@@ -311,20 +322,9 @@ export function Workspace({
     if (section === "/habits")
       ok = await mutate(() => supabase.from("habits").insert({ user_id: data.uid, title: name }));
     if (section === "/goals")
-      ok = await mutate(async () => {
-        const created = await supabase
-          .from("goals")
-          .insert({ user_id: data.uid, title: name, goal_date: today })
-          .select("id")
-          .single();
-        if (created.error) return created;
-        return supabase
-          .from("goal_progress_logs")
-          .upsert(
-            { goal_id: created.data.id, user_id: data.uid, log_date: today, progress: 0 },
-            { onConflict: "goal_id,log_date" },
-          );
-      });
+      ok = await mutate(() =>
+        supabase.from("goals").insert({ user_id: data.uid, title: name, goal_date: today }),
+      );
     if (section === "/shared") {
       const acceptedFriends = acceptedFriendships
         .map((friend) => friend.requester_id === data.uid ? friend.addressee_id : friend.requester_id);
@@ -360,18 +360,14 @@ export function Workspace({
     }
   }
   async function saveGoalProgress(id: string, progress: number, date = today) {
-    return mutate(async () => {
-      if (date === today) {
-        const updated = await supabase.from("goals").update({ progress }).eq("id", id);
-        if (updated.error) return updated;
-      }
-      return supabase
-        .from("goal_progress_logs")
-        .upsert(
-          { goal_id: id, user_id: data.uid, log_date: date, progress },
-          { onConflict: "goal_id,log_date" },
-        );
-    });
+    return mutate(() =>
+      supabase.rpc("save_goal_progress", {
+        _goal: id,
+        _progress: progress,
+        _date: date,
+        _update_current_goal: date === today,
+      }),
+    );
   }
   async function toggleHabit(id: string) {
     const log = todayLogs.find((x) => x.habit_id === id);
@@ -402,33 +398,43 @@ export function Workspace({
   function habitList() {
     return data.habits.length ? (
       <div className="item-list">
-        {data.habits.map((h) => (
-          <div className="habit-row" key={h.id}>
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={busy}
-              aria-label={`${h.title} ${todayLogs.some((l) => l.habit_id === h.id) ? "белгісін алып тастау" : "орындау"}`}
-              className={todayLogs.some((l) => l.habit_id === h.id) ? "check-done" : ""}
-              onClick={() => toggleHabit(h.id)}
-            >
-              {todayLogs.some((l) => l.habit_id === h.id) && <Check />}
-            </Button>
-            <span>{h.title}</span>
-            {section === "/habits" && (
+        {data.habits.map((h) => {
+          const log = todayLogs.find((entry) => entry.habit_id === h.id);
+          return (
+            <div className="habit-row" key={h.id}>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
                 disabled={busy}
-                title="Жою"
-                aria-label={`${h.title} жою`}
-                onClick={() => mutate(() => supabase.from("habits").delete().eq("id", h.id))}
+                aria-label={`${h.title} ${log ? "белгісін алып тастау" : "орындау"}`}
+                className={log ? "check-done" : ""}
+                onClick={() => toggleHabit(h.id)}
               >
-                <Trash2 />
+                {log && <Check />}
               </Button>
-            )}
-          </div>
-        ))}
+              <span className="habit-record-label">
+                {h.title}
+                {log && (
+                  <small className="record-audit">
+                    Орындады: {auditName(log.completed_by ?? log.user_id)} · {auditTime(log.completed_at)}
+                  </small>
+                )}
+              </span>
+              {section === "/habits" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={busy}
+                  title="Жою"
+                  aria-label={`${h.title} жою`}
+                  onClick={() => mutate(() => supabase.from("habits").delete().eq("id", h.id))}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </div>
     ) : (
       <Empty text="Бір кішкентай әдеттен баста." />
@@ -453,6 +459,9 @@ export function Workspace({
               </Button>
             </div>
             <h3>{d.title}</h3>
+            <small className="record-audit">
+              Жазған: {auditName(d.user_id)} · {auditTime(d.created_at)}
+            </small>
             <p>{d.content}</p>
           </article>
         ))}
@@ -713,7 +722,9 @@ export function Workspace({
               {section === "/goals" &&
                 (todayGoals.length ? (
                   <div className="diary-grid cat-themed-page">
-                    {todayGoals.map((g) => (
+                    {todayGoals.map((g) => {
+                      const completion = goalProgressAt(g.id, today);
+                      return (
                       <article className="entry-card" key={g.id}>
                         <div className="entry-date">
                           <Target />
@@ -741,9 +752,14 @@ export function Workspace({
                           <span>{g.progress === 100 ? "Мақсат орындалды" : "Орындалды деп белгілеу"}</span>
                           <strong>{g.progress}%</strong>
                         </label>
-                        {g.progress === 100 && <span className="form-success">Орындалды ♡</span>}
+                        {g.progress === 100 && (
+                          <small className="record-audit form-success">
+                            Орындады: {auditName(completion?.completed_by ?? completion?.user_id ?? data.uid)} · {auditTime(completion?.completed_at)}
+                          </small>
+                        )}
                       </article>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <Empty text="Алғашқы мақсатыңды қос." />
@@ -783,6 +799,10 @@ export function Workspace({
                           <div>
                             <strong>{moodLabels[m.mood - 1]}</strong>
                             <p>{m.note}</p>
+                            <small className="record-audit">
+                              Жазған: {auditName(m.user_id)} · {auditTime(m.created_at)}
+                              {m.updated_at !== m.created_at && ` · Өзгерткен: ${auditTime(m.updated_at)}`}
+                            </small>
                           </div>
                           <small>{m.log_date}</small>
                         </div>
@@ -1196,11 +1216,15 @@ export function Workspace({
                           <div className="item-list">
                             {selectedHabits.map((h) => {
                               const done = selectedLogs.some((log) => log.habit_id === h.id);
+                              const log = selectedLogs.find((entry) => entry.habit_id === h.id);
                               return (
                                 <label className="history-check-row" key={h.id}>
                                   <input type="checkbox" checked={done} disabled={busy} onChange={() => void toggleHabitOnDate(h.id, selectedDay)} />
                                   <span className="goal-checkbox"><Check/></span>
-                                  <span>{h.title}</span>
+                                  <span className="history-record-label">
+                                    {h.title}
+                                    {done && <small className="record-audit">Орындады: {auditName(log?.completed_by ?? log?.user_id)} · {auditTime(log?.completed_at)}</small>}
+                                  </span>
                                   <strong className={done ? "form-success" : ""}>{done ? "Орындалды" : "Орындалмады"}</strong>
                                 </label>
                               );
@@ -1222,7 +1246,12 @@ export function Workspace({
                                 <label className="history-check-row" key={g.id}>
                                   <input type="checkbox" checked={snapshot?.progress === 100} disabled={busy} onChange={(event) => void saveGoalProgress(g.id, event.target.checked ? 100 : 0, selectedDay)} />
                                   <span className="goal-checkbox"><Check/></span>
-                                  <span>{g.title}</span>
+                                  <span className="history-record-label">
+                                    {g.title}
+                                    {snapshot?.progress === 100 && (
+                                      <small className="record-audit">Орындады: {auditName(snapshot.completed_by ?? snapshot.user_id)} · {auditTime(snapshot.completed_at)}</small>
+                                    )}
+                                  </span>
                                   <strong className={snapshot?.progress === 100 ? "form-success" : ""}>{snapshot?.progress === 100 ? "Орындалды" : "Орындалмады"}</strong>
                                 </label>
                               );

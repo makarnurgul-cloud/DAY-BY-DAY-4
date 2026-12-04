@@ -22,6 +22,8 @@ export type Database = {
           id: string
           title: string
           user_id: string
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           content?: string
@@ -30,6 +32,8 @@ export type Database = {
           id?: string
           title: string
           user_id: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           content?: string
@@ -38,6 +42,8 @@ export type Database = {
           id?: string
           title?: string
           user_id?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -57,6 +63,8 @@ export type Database = {
           progress: number
           title: string
           user_id: string
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           created_at?: string
@@ -65,6 +73,8 @@ export type Database = {
           progress?: number
           title: string
           user_id: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           created_at?: string
@@ -73,6 +83,8 @@ export type Database = {
           progress?: number
           title?: string
           user_id?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -85,9 +97,9 @@ export type Database = {
         ]
       }
       goal_progress_logs: {
-        Row: { goal_id: string; id: string; log_date: string; progress: number; user_id: string }
-        Insert: { goal_id: string; id?: string; log_date?: string; progress: number; user_id: string }
-        Update: { goal_id?: string; id?: string; log_date?: string; progress?: number; user_id?: string }
+        Row: { goal_id: string; id: string; log_date: string; progress: number; user_id: string; completed_at: string | null; completed_by: string | null; updated_at: string; updated_by: string | null }
+        Insert: { goal_id: string; id?: string; log_date?: string; progress: number; user_id: string; completed_at?: string | null; completed_by?: string | null; updated_at?: string; updated_by?: string | null }
+        Update: { goal_id?: string; id?: string; log_date?: string; progress?: number; user_id?: string; completed_at?: string | null; completed_by?: string | null; updated_at?: string; updated_by?: string | null }
         Relationships: [
           { foreignKeyName: "goal_progress_logs_goal_id_fkey"; columns: ["goal_id"]; isOneToOne: false; referencedRelation: "goals"; referencedColumns: ["id"] },
           { foreignKeyName: "goal_progress_logs_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
@@ -99,18 +111,24 @@ export type Database = {
           id: string
           log_date: string
           user_id: string
+          completed_at: string | null
+          completed_by: string | null
         }
         Insert: {
           habit_id: string
           id?: string
           log_date?: string
           user_id: string
+          completed_at?: string | null
+          completed_by?: string | null
         }
         Update: {
           habit_id?: string
           id?: string
           log_date?: string
           user_id?: string
+          completed_at?: string | null
+          completed_by?: string | null
         }
         Relationships: [
           {
@@ -135,18 +153,24 @@ export type Database = {
           id: string
           title: string
           user_id: string
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           title: string
           user_id: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           title?: string
           user_id?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -166,6 +190,8 @@ export type Database = {
           mood: number
           note: string
           user_id: string
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           created_at?: string
@@ -174,6 +200,8 @@ export type Database = {
           mood: number
           note?: string
           user_id: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           created_at?: string
@@ -182,6 +210,8 @@ export type Database = {
           mood?: number
           note?: string
           user_id?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -348,6 +378,7 @@ export type Database = {
       get_task_invites: { Args: Record<PropertyKey, never>; Returns: { created_at: string; description: string; due_date: string | null; id: string; recipient_id: string; sender_id: string; status: string; task_id: string; title: string }[] }
       send_friend_request: { Args: { _recipient: string }; Returns: string }
       remove_friend: { Args: { _friend: string }; Returns: undefined }
+      save_goal_progress: { Args: { _date: string; _goal: string; _progress: number; _update_current_goal: boolean }; Returns: undefined }
     }
     Enums: {
       app_role: "user" | "admin"
