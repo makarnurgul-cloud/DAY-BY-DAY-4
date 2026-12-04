@@ -184,6 +184,10 @@ export function Workspace({
   const dayGoals = data.goals.filter((g) => g.goal_date <= selectedDay);
   const goalProgressAt = (goalId: string, date: string) =>
     data.goalProgress.find((x) => x.goal_id === goalId && x.log_date === date);
+  const latestGoalCompletion = (goalId: string) =>
+    data.goalProgress
+      .filter((entry) => entry.goal_id === goalId && entry.progress === 100)
+      .sort((a, b) => b.log_date.localeCompare(a.log_date))[0];
   const selectedGoalsDone = dayGoals.filter(
     (g) => goalProgressAt(g.id, selectedDay)?.progress === 100,
   ).length;
@@ -268,7 +272,7 @@ export function Workspace({
   };
   const todayLogs = data.logs.filter((x) => x.log_date === today);
   const currentMood = data.moods.find((x) => x.log_date === today);
-  const todayGoals = data.goals.filter((g) => g.goal_date === today);
+  const todayGoals = data.goals.filter((g) => g.goal_date <= today);
   const title = sections.find((x) => x.path === section)?.title ?? "Жалпы шолу";
   async function refresh() {
     await qc.invalidateQueries({ queryKey: ["day"] });
@@ -724,7 +728,7 @@ export function Workspace({
                 (todayGoals.length ? (
                   <div className="diary-grid cat-themed-page">
                     {todayGoals.map((g) => {
-                      const completion = goalProgressAt(g.id, today);
+                      const completion = latestGoalCompletion(g.id);
                       return (
                       <article className="entry-card" key={g.id}>
                         <div className="entry-date">
