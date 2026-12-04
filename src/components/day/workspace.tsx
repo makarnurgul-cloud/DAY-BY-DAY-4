@@ -275,8 +275,13 @@ export function Workspace({
       await refresh();
       toast.success("Сақталды ♡");
       return true;
-    } catch {
-      toast.error("Сақтау мүмкін болмады. Қайта көріңіз.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error ?? "");
+      if (message.includes("complete_shared_task") || message.includes("PGRST202")) {
+        toast.error("Supabase-та тапсырманы сақтау функциясы орнатылмаған. SQL миграциясын іске қосу керек.");
+      } else {
+        toast.error("Сақтау мүмкін болмады. Қайта көріңіз.");
+      }
       return false;
     } finally {
       setBusy(false);
