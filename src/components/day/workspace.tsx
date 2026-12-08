@@ -179,9 +179,28 @@ export function Workspace({
     return [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   };
   const selectedLogs = data.logs.filter((x) => x.log_date === selectedDay);
-  const selectedHabits = data.habits.filter((h) => h.created_at.slice(0, 10) <= selectedDay);
-  // A goal remains available in history on every day after it was created.
-  const dayGoals = data.goals.filter((g) => g.goal_date <= selectedDay);
+  const createdDateInAlmaty = (value: string) => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Almaty",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(value));
+    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  };
+  // Show items created for this date, plus older items with a saved event on it.
+  const selectedHabits = data.habits.filter(
+    (habit) =>
+      createdDateInAlmaty(habit.created_at) === selectedDay ||
+      selectedLogs.some((log) => log.habit_id === habit.id),
+  );
+  const dayGoals = data.goals.filter(
+    (goal) =>
+      goal.goal_date === selectedDay ||
+      (goal.goal_date < selectedDay &&
+        data.goalProgress.some((entry) => entry.goal_id === goal.id && entry.log_date === selectedDay)),
+  );
   const goalProgressAt = (goalId: string, date: string) =>
     data.goalProgress.find((x) => x.goal_id === goalId && x.log_date === date);
   const latestGoalCompletion = (goalId: string) =>
@@ -729,6 +748,7 @@ export function Workspace({
                   <div className="diary-grid cat-themed-page">
                     {todayGoals.map((g) => {
                       const completion = latestGoalCompletion(g.id);
+                      const completed = g.progress === 100 || Boolean(completion);
                       return (
                       <article className="entry-card" key={g.id}>
                         <div className="entry-date">
@@ -749,15 +769,15 @@ export function Workspace({
                         <label className="goal-complete-toggle">
                           <input
                             type="checkbox"
-                            checked={g.progress === 100}
+                            checked={completed}
                             disabled={busy}
                             onChange={(e) => void saveGoalProgress(g.id, e.target.checked ? 100 : 0)}
                           />
                           <span className="goal-checkbox"><Check/></span>
-                          <span>{g.progress === 100 ? "Мақсат орындалды" : "Орындалды деп белгілеу"}</span>
-                          <strong>{g.progress}%</strong>
+                          <span>{completed ? "Мақсат орындалды" : "Орындалды деп белгілеу"}</span>
+                          <strong>{completed ? 100 : 0}%</strong>
                         </label>
-                        {g.progress === 100 && (
+                        {completed && (
                           <small className="record-audit form-success">
                             Орындады: {auditName(completion?.completed_by ?? completion?.user_id ?? data.uid)} · {auditTime(completion?.completed_at)}
                           </small>
@@ -1247,17 +1267,18 @@ export function Workspace({
                           <div className="item-list">
                             {dayGoals.map((g) => {
                               const snapshot = goalProgressAt(g.id, selectedDay);
+                              const completed = snapshot?.progress === 100;
                               return (
                                 <label className="history-check-row" key={g.id}>
-                                  <input type="checkbox" checked={snapshot?.progress === 100} disabled={busy} onChange={(event) => void saveGoalProgress(g.id, event.target.checked ? 100 : 0, selectedDay)} />
+                                  <input type="checkbox" checked={completed} disabled={busy} onChange={(event) => void saveGoalProgress(g.id, event.target.checked ? 100 : 0, selectedDay)} />
                                   <span className="goal-checkbox"><Check/></span>
                                   <span className="history-record-label">
                                     {g.title}
-                                    {snapshot?.progress === 100 && (
+                                    {completed && (
                                       <small className="record-audit">Орындады: {auditName(snapshot.completed_by ?? snapshot.user_id)} · {auditTime(snapshot.completed_at)}</small>
                                     )}
                                   </span>
-                                  <strong className={snapshot?.progress === 100 ? "form-success" : ""}>{snapshot?.progress === 100 ? "Орындалды" : "Орындалмады"}</strong>
+                                  <strong className={completed ? "form-success" : ""}>{completed ? "100%" : "0%"}</strong>
                                 </label>
                               );
                             })}
